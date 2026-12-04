@@ -1,0 +1,29 @@
+# Dependencies and caches
+node_modules/
+.npm/
+.hyperframes/
+
+# Secrets — never commit keys or tokens
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Render output and heavy media from local tests
+renders/
+*.mp4
+*.mov
+*.wav
+*.mp3
+
+# OS and editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Personal memory never belongs in this repo (it lives in ~/.tuberise-editor/)
+.tuberise-editor/
+brand-profile.local.md

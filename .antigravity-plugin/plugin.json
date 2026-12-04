@@ -1,0 +1,25 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "tuberise-antigravity-kit",
+  "displayName": "Tube Rise Antigravity Kit",
+  "version": "1.0.0",
+  "description": "A senior video editor and creative director for HyperFrames: adapts to your footage and brand, syncs SFX in code, and blocks AI-slop edits.",
+  "author": "Tube Rise (@TubeRise-001)",
+  "homepage": "https://github.com/TubeRise-001/tuberise-antigravity-kit",
+  "repository": "https://github.com/TubeRise-001/tuberise-antigravity-kit",
+  "license": "CC-BY-NC-SA-4.0",
+  "keywords": [
+    "video-editing",
+    "hyperframes",
+    "youtube",
+    "shorts",
+    "motion-graphics",
+    "creator-tools",
+    "anti-ai-slop"
+  ],
+  "suggestedPrompts": [
+    "Set up the Tube Rise editing kit on my computer and create my brand profile",
+    "Edit my new video: here is my voiceover audio and my exact written script",
+    "Fix the title at 0:42 and remember this lesson for my future videos"
+  ]
+}
