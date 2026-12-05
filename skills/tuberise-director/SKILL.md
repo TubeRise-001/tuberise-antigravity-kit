@@ -25,7 +25,7 @@ Ask for:
 2. **The exact written script** — the text the creator actually reads, as a file or pasted.
 
 Explain in one line why both: "The audio gives exact timing; your script gives exact spelling,
-so Hinglish words, brand names and tech terms are never misspelled."
+so names, brand names and tech terms are never misspelled on screen."
 
 If the script is missing, wait. If the creator truly has none, offer to transcribe and then
 ask them to correct the spelling before any text goes on screen.
@@ -59,30 +59,68 @@ Then decide (and tell the user what you decided and why):
 With parts: build Part 1 → creator reviews on the localhost preview → approval → Part 2.
 Never build all parts before the first review.
 
-## 5. Plan the scenes from the script
+## 5. Plan the scenes like an editor, not a slide maker
 
-Read `<kit-root>/references/editing-and-retention.md` and
-`<kit-root>/references/typography-color-layout.md` before planning.
+Read `<kit-root>/references/editing-and-retention.md`,
+`<kit-root>/references/typography-color-layout.md` and section 2 of
+`<kit-root>/references/motion-and-anti-slop.md` ("Editor POV") before planning.
 
-For each script beat, decide:
+### The one question for every line
+Read the script line by line and ask: **"What does the viewer genuinely need to SEE right now
+to understand or feel this moment?"** Answer with a picture, not a container.
+
+- A line names a tool or product → the **real thing**: its screen recording, its verified logo
+  in context, or the result it produced.
+- A line explains how something works → a **custom animated SVG**: a diagram that builds,
+  a flow, a meter that fills, a before/after, a visual metaphor drawn for this idea.
+- A line compares two things → a **split or diagonal comparison** with real visuals on each side.
+- A line carries a number → the **number itself, big**, with a counter, bar or scale that
+  makes its size felt (only real, sourced numbers).
+- A line is the emotional or key claim → **full-bleed kinetic typography** straight on the
+  frame (no box), or a **quiet moment**: one image or footage held, no extra graphics.
+- A line is the speaker's opinion → keep the **speaker** (or their footage) on screen; add
+  at most a word or underline.
+
+A bordered text card is one tool among many. Use it only when the content truly is a card
+(a definition, a quote, a checklist item) — never as the default wrapper for every beat.
+If the plan shows the same visual treatment three beats in a row, rethink one of them.
+These are judgment calls, not quotas: let the script decide.
+
+### What to write for each beat
 - **Script line** (exact words) and approximate time.
-- **Layout** chosen from the line's meaning: 1-object focus, 2-object split/diagonal,
-  sequence row, speaker + darkened UI half, diagram, full-bleed footage.
-- **Visual** (what is on screen) and **on-screen text** (1–7 words, never a paragraph).
-- **Motion role** (heavy panel, card, accent, camera move) — see
-  `<kit-root>/references/motion-and-anti-slop.md`.
-- **Assets needed** (logo, screenshot, recording, number with source).
+- **What the viewer sees** (the visual idea in one sentence) and **why** (what it helps
+  them understand or feel).
+- **On-screen text** (0–7 words, in the profile's **on-screen text language**; often none).
+- **Motion role** (heavy panel, card, accent, camera move, draw-on) — see the motion reference.
+- **Assets needed** (recording, screenshot, logo, number with source).
 - **Sound** (none, soft whoosh, tap, silence before a punchline).
 
-Hook rule: 0–5 s shows real proof. Outro: one ~7 s bridge. Vary beat lengths.
+Fold in the creator's own ideas from step 3 first. Hook rule: 0–5 s shows real proof.
+Outro: one ~7 s bridge. Vary beat lengths and visual modes.
 
-Present the plan as a compact table. Keep it readable: one row per beat. Ask for approval.
+### On-screen text language
+Follow `On-screen text language` in the brand profile:
+- **Clean English** → on-screen words are short, natural English (even when the narration is
+  Hinglish or another language). Translate the *meaning*, never word-by-word. Names of people,
+  brands, tools and technical terms keep the exact spelling from the script.
+- **Match spoken language** → use the script's own words and spelling.
+- **Custom** → follow the profile's note.
+If the field is missing, ask once and save the answer to the profile.
+
+### Backgrounds stay alive
+Never plan a dead, flat, static background. Pick one subtle depth layer per scene from the
+palette: soft directional light, gentle grain and vignette, a slow camera drift on the
+background plate, or real footage. Keep it quiet enough that the focal element still wins.
+
+Present the plan as a compact table, one row per beat. Ask for approval.
 Save the approved plan in `<project>/boards/project-memory.md` once the project exists
 (`tuberise-edit` creates it); until then keep it in the conversation.
 
 ## 6. Zero fake assets — the checklist
 
 Never invent app UI, screenshots, dashboards, logos, numbers, quotes or placeholder data.
+Ask for assets proactively, based on what the script actually calls for and the creator's
+ideas — a script about a tool needs that tool's recording or logo; a story may need none.
 After the plan, give a numbered checklist of everything needed:
 
 ```
@@ -94,13 +132,18 @@ Needed from you:
 ```
 Then wait. Build nothing that depends on a missing asset.
 
-For each missing image or graphic, ask with `ask_question`:
-**I'll provide it** / **I'll make it with my own AI image tool** / **Generate it here**.
+For each missing image, logo or graphic, ask with `ask_question`:
+**I'll provide it** / **Find the real official logo** (only for real brands) /
+**I'll make it with my own AI image tool** / **Generate it here**.
+
+Many visuals need no image at all: diagrams, meters, flows and metaphors are better drawn
+as animated SVG in the scene itself (crisp at any size, fully on-brand, no watermark).
 
 ## 7. Image generation rules (mandatory)
 
-When generating with Antigravity's image subagent (`invoke_subagent` with the
-image-generation subagent, when available) or writing a prompt for the user's tool:
+When generating with Antigravity's built-in image generator (for example Nano Banana 2,
+through `invoke_subagent` with the image-generation subagent, when available) or writing a
+prompt for the user's own tool:
 
 - **2K resolution, 16:9 aspect ratio**, even for 9:16 videos (crop later).
 - **Subject centered** with generous empty margin, so a corner watermark (for example in the
@@ -112,8 +155,11 @@ image-generation subagent, when available) or writing a prompt for the user's to
 
 **Real brand or tool logos:** before generating, sourcing or drawing any real logo, run
 `search_web` to confirm what the official logo looks like today (shape, colors, wordmark).
-Prefer the official press-kit file the user downloads. Never guess, redraw from memory or
-hallucinate a logo. If you cannot verify it, ask the user for the file.
+Prefer the official press-kit or brand-assets file, which the user downloads and confirms.
+Never guess, redraw from memory or hallucinate a logo. If you cannot verify it, ask the user
+for the file. Never use an image generator to "recreate" a real brand's logo.
+Custom graphics (an original icon, a scene illustration, the creator's own mark) can be
+generated.
 
 After generating, open the image with `read_file` and check: subject centered, nothing
 important near the watermark corner, no spelling errors, no fake UI.
@@ -133,6 +179,7 @@ exists), tell the user the next step in one line and switch to `tuberise-edit`:
 ## Rules
 
 - Ask one short round of questions at a time.
-- Use the user's spelling exactly for every on-screen word.
+- On-screen text follows the profile's on-screen text language; every name, brand, tool,
+  technical term or quoted narration word keeps the script's exact spelling.
 - Be honest about weak ideas; always offer a better option.
 - Never promise a render; rendering is always the user's call.

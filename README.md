@@ -19,6 +19,11 @@ brand once, remembers it, and adapts to every new video — while blocking the
   `~/.tuberise-editor/`. New chat, new video — no repeat setup.
 - **Never misspells your words.** It takes timing from your audio and spelling from your
   written script. Hinglish, brand names and tech terms stay exactly as you wrote them.
+- **Your on-screen language.** Narrate in Hinglish (or any language) and choose clean English,
+  your spoken language, or a custom mix for titles and labels.
+- **Edits like an editor, not a slide maker.** For every line it asks what the viewer needs to
+  *see* — real recordings, verified logos, animated diagrams, kinetic type, quiet moments —
+  instead of wrapping every beat in the same text box.
 - **Never fakes anything.** No invented screenshots, logos or numbers. It gives you a
   checklist of what it needs and waits.
 - **Shows you live.** A localhost preview opens before the first scene is built, so you can
@@ -120,6 +125,11 @@ npx skills add heygen-com/hyperframes
 > Run commands one by one. This kit has no `.sh` scripts — every helper is a Node.js `.mjs` file,
 > so it works the same on Windows, macOS and Linux.
 
+> **macOS tip — "exit code 127":** Antigravity's terminal can start without Homebrew's folders
+> on its `PATH`, so `node` or `npx` look missing. `env-check.mjs` detects this and prints the
+> exact fix. If even `node` is not found, run it as `/opt/homebrew/bin/node scripts/env-check.mjs`
+> (or `/usr/local/bin/node …`).
+
 ### Check everything
 
 From the kit folder:
@@ -183,8 +193,8 @@ Load memory → Check tools → Ask for audio + exact script → Your visual ide
 
 | Script | What it does |
 |---|---|
-| `scripts/env-check.mjs` | Checks OS, Node, FFmpeg, FFprobe, npx, HyperFrames; prints JSON with fix hints |
-| `scripts/slop-check.mjs` | Scans scenes for AI-slop patterns and non-deterministic code; prints `file:line` |
+| `scripts/env-check.mjs` | Checks OS, Node, FFmpeg, FFprobe, npx, HyperFrames; repairs a short `PATH`; prints JSON with fix hints |
+| `scripts/slop-check.mjs` | Scans scenes for AI-slop patterns, slide-deck repetition and non-deterministic code; prints `file:line` |
 | `scripts/align-script.mjs` | Merges transcript timing with your script's exact spelling |
 | `scripts/sfx-sync.mjs` | Writes SFX/BGM clips into `index.html` from a cue list, frame-accurate |
 

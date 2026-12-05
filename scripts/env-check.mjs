@@ -25,8 +25,17 @@ Options:
   --timeout <ms>     Per-command timeout (default 20000)
   -h, --help         Show this help
 
+PATH repair:
+  Desktop apps often start with a short PATH (no /opt/homebrew/bin, /usr/local/bin or the
+  Windows Node/FFmpeg folders), so tools exit with 127. This script also looks in those
+  folders, uses them for its checks, and prints a "path.fix" with a this-session line and a
+  permanent fix. If \`node\` itself is not found, run this script with node's full path:
+    macOS:   /opt/homebrew/bin/node env-check.mjs   (or /usr/local/bin/node)
+    Windows: & "C:\\Program Files\\nodejs\\node.exe" env-check.mjs
+
 Output (JSON):
   { ok, os: {platform, release, arch, shell, packageManager, home},
+    path: { repaired, toolsFoundOnlyOutsidePath, addedDirs, fix: {thisSession, permanent} },
     checks: { node, ffmpeg, ffprobe, npx, git, hyperframes },
     memoryDir: { path, exists, brandProfile, learnedRules },
     hints: [ ...OS-specific install commands for anything missing ] }
@@ -67,6 +76,78 @@ function fail(msg) {
 // ---------- helpers ----------
 const platform = process.platform; // 'darwin' | 'win32' | 'linux' | ...
 const isWin = platform === "win32";
+
+// ---------- PATH repair ----------
+// Desktop apps (Antigravity, VS Code forks) often start with a minimal PATH that lacks
+// /opt/homebrew/bin, /usr/local/bin or the Windows Node/FFmpeg folders. Then `node`, `npx`
+// and `ffmpeg` exit with 127 ("command not found") even though they are installed.
+// We look in the usual install folders, add the ones that exist, and report a fix.
+const PATH_KEY = isWin ? Object.keys(process.env).find((k) => k.toUpperCase() === "PATH") || "Path" : "PATH";
+const originalPath = process.env[PATH_KEY] || "";
+const sep = path.delimiter;
+
+function existingDirs(list) {
+  return list.filter(Boolean).filter((d) => { try { return fs.statSync(d).isDirectory(); } catch { return false; } });
+}
+
+function globDirs(parent, test, child = "") {
+  try {
+    return fs.readdirSync(parent).filter(test).sort().reverse().map((n) => path.join(parent, n, child));
+  } catch { return []; }
+}
+
+function commonBinDirs() {
+  const home = os.homedir();
+  if (platform === "darwin" || platform === "linux") {
+    return existingDirs([
+      "/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin", "/opt/local/bin",
+      "/home/linuxbrew/.linuxbrew/bin", "/snap/bin",
+      path.join(home, ".volta", "bin"), path.join(home, ".local", "bin"),
+      path.join(home, ".local", "share", "fnm", "aliases", "default", "bin"),
+      ...globDirs(path.join(home, ".nvm", "versions", "node"), (n) => /^v\d/.test(n), "bin").slice(0, 1),
+      path.dirname(process.execPath),
+    ]);
+  }
+  if (isWin) {
+    const pf = process.env.ProgramFiles || "C:\\Program Files";
+    const pf86 = process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)";
+    const local = process.env.LOCALAPPDATA || path.join(home, "AppData", "Local");
+    const roaming = process.env.APPDATA || path.join(home, "AppData", "Roaming");
+    const wingetPkgs = path.join(local, "Microsoft", "WinGet", "Packages");
+    const ffmpegWinget = globDirs(wingetPkgs, (n) => /^Gyan\.FFmpeg/i.test(n))
+      .flatMap((d) => globDirs(d, (n) => /^ffmpeg-/i.test(n), "bin"));
+    return existingDirs([
+      path.join(pf, "nodejs"), path.join(pf86, "nodejs"),
+      path.join(local, "Microsoft", "WinGet", "Links"),
+      ...ffmpegWinget,
+      "C:\\ffmpeg\\bin", path.join(pf, "ffmpeg", "bin"),
+      path.join(process.env.ProgramData || "C:\\ProgramData", "chocolatey", "bin"),
+      path.join(home, "scoop", "shims"),
+      path.join(roaming, "npm"),
+      path.join(local, "Volta", "bin"), path.join(pf, "Volta"),
+      path.join(pf, "Git", "cmd"),
+      path.dirname(process.execPath),
+    ]);
+  }
+  return [];
+}
+
+const norm = (d) => (isWin ? d.toLowerCase().replace(/\\+$/, "") : d.replace(/\/+$/, ""));
+const currentDirs = new Set(originalPath.split(sep).filter(Boolean).map(norm));
+const addedDirs = commonBinDirs().filter((d) => !currentDirs.has(norm(d)));
+const uniqueAdded = [...new Map(addedDirs.map((d) => [norm(d), d])).values()];
+if (uniqueAdded.length) process.env[PATH_KEY] = [...uniqueAdded, originalPath].filter(Boolean).join(sep);
+
+function whichIn(dirs, name) {
+  const exts = isWin ? (process.env.PATHEXT || ".EXE;.CMD;.BAT").split(";").map((e) => e.toLowerCase()) : [""];
+  for (const d of dirs) {
+    for (const e of exts) {
+      const f = path.join(d, name + e);
+      try { if (fs.statSync(f).isFile()) return f; } catch { /* keep looking */ }
+    }
+  }
+  return null;
+}
 
 function run(cmd, cmdArgs, timeout = opts.timeout) {
   // On Windows, npx/npm are .cmd shims and need a shell to resolve.
@@ -142,7 +223,8 @@ function detectShell() {
     }
     return process.env.ComSpec ? path.basename(process.env.ComSpec).toLowerCase() : "cmd";
   }
-  return process.env.SHELL ? path.basename(process.env.SHELL) : "sh";
+  if (process.env.SHELL) return path.basename(process.env.SHELL);
+  return platform === "darwin" ? "zsh (macOS default)" : "sh";
 }
 
 function detectLinuxPm() {
@@ -219,9 +301,45 @@ const memoryDir = {
   myPatterns: fs.existsSync(path.join(memPath, "my-patterns")),
 };
 
+// ---------- PATH report ----------
+const originalDirs = originalPath.split(sep).filter(Boolean);
+const toolsOnlyInAddedDirs = ["node", "npx", "ffmpeg", "ffprobe", "git"].filter(
+  (t) => !whichIn(originalDirs, t) && whichIn(uniqueAdded, t),
+);
+const neededDirs = uniqueAdded.filter((d) => toolsOnlyInAddedDirs.some((t) => whichIn([d], t)));
+let pathFix = null;
+if (neededDirs.length) {
+  if (isWin) {
+    const list = neededDirs.join(";");
+    pathFix = {
+      thisSession: `$env:Path = "${list};" + $env:Path`,
+      permanent: `[Environment]::SetEnvironmentVariable("Path", "${list};" + [Environment]::GetEnvironmentVariable("Path", "User"), "User")`,
+      note: "Run the permanent command only with the user's OK, then restart Antigravity.",
+    };
+  } else {
+    const list = neededDirs.join(":");
+    const rc = platform === "darwin" ? "~/.zshenv" : "~/.profile";
+    pathFix = {
+      thisSession: `export PATH="${list}:$PATH"`,
+      permanent: `echo 'export PATH="${list}:$PATH"' >> ${rc}`,
+      note: `Prefix each terminal command with the thisSession line until the permanent fix (${rc}) is in place; run it only with the user's OK, then restart Antigravity.`,
+    };
+  }
+}
+const pathInfo = {
+  repaired: toolsOnlyInAddedDirs.length > 0,
+  toolsFoundOnlyOutsidePath: toolsOnlyInAddedDirs,
+  addedDirs: neededDirs,
+  fix: pathFix,
+};
+
 // ---------- hints ----------
 const pm = packageManager();
 const hints = [];
+if (pathFix) {
+  hints.push(`Your terminal's PATH is missing ${neededDirs.join(", ")} (that is why commands exit with 127). For this session: ${pathFix.thisSession}`);
+  hints.push(`Permanent fix (ask the user first): ${pathFix.permanent}`);
+}
 const mac = platform === "darwin";
 const needs = (k) => checks[k] && checks[k].required !== false && !checks[k].ok;
 const missingOptional = (k) => checks[k] && checks[k].found === false;
@@ -269,6 +387,7 @@ const result = {
     home,
     python: mac || platform === "linux" ? "python3" : "python or py",
   },
+  path: pathInfo,
   checks,
   memoryDir,
   hints,
@@ -285,6 +404,9 @@ if (opts.pretty) {
     `${"tool".padEnd(12)} ${"version".padEnd(10)} ${"needed".padEnd(12)} status`,
     ...rows,
     "",
+    pathInfo.repaired
+      ? `PATH: ${toolsOnlyInAddedDirs.join(", ")} found only in ${neededDirs.join(", ")} (not on your terminal PATH) — see fix below.`
+      : "PATH: OK",
     `Memory folder: ${memPath} — ${memoryDir.exists ? "exists" : "not created yet"}; brand profile: ${memoryDir.brandProfile ? "yes" : "no"}`,
     "",
     ok ? "All required tools OK." : "Some required tools are missing or too old.",

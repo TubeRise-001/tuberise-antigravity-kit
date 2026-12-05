@@ -29,7 +29,52 @@ real time or randomness breaks the render.
 
 ---
 
-## 2. Role-based durations and eases
+## 2. Editor POV — beat the slide-deck default
+
+The most common AI-edit failure is not a bad color. It is **every beat becoming the same
+rounded rectangle with a small ALL-CAPS label on top and a few words inside**. Each frame
+looks tidy; the video feels like an HTML slide deck, not an edit.
+
+### Think like the editor in the room
+For every line, ask: **"What does the viewer genuinely need to SEE right now to understand
+or feel this?"** Then choose from the full visual vocabulary:
+
+| The line is… | Strong visual choices |
+|---|---|
+| About a real tool, app or product | Its screen recording or screenshot, big and zoomed to the action; its verified logo in context |
+| Explaining how something works | Animated SVG diagram that builds; flow with nodes that connect; a visual metaphor drawn for this idea |
+| A number or scale | The number huge, with a counter, bar, meter or gauge that fills to the real value |
+| A comparison | Split screen or diagonal: real visuals on both sides, one difference highlighted |
+| The key claim or punchline | Full-bleed kinetic typography on the frame (no box), or a hard cut to silence |
+| Emotional, reflective | A quiet moment: one image or footage held, slow drift, no graphics |
+| The speaker's view | The speaker's own footage; at most one word or underline |
+
+A text card is right when the content *is* a card: a definition, a quote with its source,
+a checklist item. It is wrong as the default wrapper.
+
+### Signs you are drifting into a slide deck
+- Three or more beats in a row with the same container, label and layout.
+- Small uppercase "eyebrow" labels (`AGENT`, `STEP 1`, `ONE SIDE`) above most titles.
+- No `<video>`, `<img>` or drawn SVG anywhere in a stretch of scenes.
+- On-screen words are the narration repeated in a box.
+- The background is one flat color that never changes.
+
+None of these is a hard rule — a talking-head video and a data explainer need very different
+balances. Use them as a mirror: when you see the pattern, ask the one question again.
+`slop-check.mjs` raises `eyebrow-label-spam` and `text-box-scenes` **warnings** for the same reason.
+
+### Keep backgrounds alive (deterministic)
+One subtle depth layer per scene, in the brand palette:
+- **Light:** a soft radial or linear gradient within one hue family, slightly off-center.
+- **Texture:** SVG `feTurbulence` grain (fixed seed, opacity 0.04–0.10) plus an elliptical vignette.
+- **Camera drift:** a slow scale or position change on the background plate across the whole
+  scene, `sine.inOut`, 1.00 → 1.03–1.06. It must be a timeline tween, never a CSS animation.
+- **Real footage or a blurred, darkened screen recording** behind the focal element.
+The focal element must still win the grayscale value check.
+
+---
+
+## 3. Role-based durations and eases
 
 Motion should feel like real objects with weight. Pick by role:
 
@@ -59,7 +104,7 @@ grain/texture or for progress bars that represent real time.
 
 ---
 
-## 3. Texture and depth (favored)
+## 4. Texture and depth (favored)
 
 - **Film grain:** deterministic SVG `<feTurbulence>` with a fixed `seed`; animate only the
   `seed` attribute in fixed steps on the timeline (or keep it static). Opacity 0.04–0.10.
@@ -72,7 +117,7 @@ grain/texture or for progress bars that represent real time.
 
 ---
 
-## 4. The AI-slop ban list
+## 5. The AI-slop ban list
 
 `scripts/slop-check.mjs` catches most of these automatically. The visual review catches the rest.
 
@@ -92,6 +137,11 @@ grain/texture or for progress bars that represent real time.
 - Unmotivated idle loops (`repeat: -1`, floating icons, pulsing glows).
 - Linear spatial motion; bouncy/elastic cartoon eases.
 
+### Layout
+- **Slide-deck defaulting:** every beat in the same bordered text card (see section 2).
+- **Eyebrow-label spam:** a small uppercase label above most titles.
+- Dead flat static backgrounds with no depth at all.
+
 ### Content
 - **Emoji as icons** (🚀✨🔥💡 lists). Use real logos (verified), simple line icons, or nothing.
 - **Robotic buzzwords** on screen: "unlock", "unleash", "supercharge", "revolutionize",
@@ -102,7 +152,7 @@ grain/texture or for progress bars that represent real time.
 
 ---
 
-## 5. The 5-point visual review rubric
+## 6. The 5-point visual review rubric
 
 After `npx hyperframes snapshot --review`, open each contact sheet with `read_file`:
 `review-beats.jpg`, every `review-seam-NN.jpg`, and `review-phone.jpg`.
@@ -114,7 +164,7 @@ Score each scene 1–5 on:
 | 2 | **Contrast** | Focal element strongest in grayscale; text ≥ 4.5:1 | Grey on grey, text over busy footage without scrim |
 | 3 | **Overlap & focal clarity** | One clear focal point per beat | Two things competing, elements colliding mid-transition |
 | 4 | **Pacing & captions** | Readable at phone width, held long enough, on the word | Text gone before readable, paragraph captions over UI |
-| 5 | **Human polish** | Feels edited by a person: varied motion, texture, intent | Webpage look, slop-list items, identical animations |
+| 5 | **Human polish** | Feels edited by a person: the visual fits the line, varied modes, texture, intent | Slide-deck look (same card every beat), eyebrow labels everywhere, flat dead background, identical animations |
 
 **Gate:** every scene must score ≥ 4 on all five before you call it done. Fix anything at 3
 or below, re-snapshot that range (`--range START,END` or `--composition <id>`), and look again.
@@ -122,7 +172,13 @@ Report the scores to the user in one short table.
 
 ---
 
-## 6. Seams (cuts) check
+When you look at `review-beats.jpg`, also look at the sheet as a whole: if most thumbnails
+share the same box-and-label shape, the edit is a slide deck — score human polish ≤ 3 and
+re-plan those beats with the section 2 question.
+
+---
+
+## 7. Seams (cuts) check
 
 In each `review-seam-NN.jpg` (frames at −0.2 … +0.2 s around a cut):
 - No half-visible element popping in the frame before the cut.

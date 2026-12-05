@@ -40,6 +40,32 @@ package manager to suggest. Use it before giving any install command.
 | Home folder | `~` = `/Users/<name>` | `~` = `C:\Users\<name>` (`$env:USERPROFILE`) | `~` = `/home/<name>` |
 | Path separator | `/` | `\` (Node accepts `/` too) | `/` |
 
+### Exit code 127 = the terminal cannot find the tool
+
+Antigravity (like many desktop apps) can start its terminal with a short `PATH` that does not
+include where Homebrew, the Node installer or winget put the tools. Symptoms: `node`, `npx`,
+`ffmpeg` or `npx hyperframes doctor` exit with **127** although the tools are installed.
+
+`env-check.mjs` looks in the usual folders anyway and prints `path.fix`:
+
+| OS | Usual folders it checks | This-session fix |
+|---|---|---|
+| macOS (Apple Silicon) | `/opt/homebrew/bin` | `export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"` |
+| macOS (Intel) / Node installer | `/usr/local/bin` | same as above |
+| Version managers | `~/.volta/bin`, `~/.nvm/versions/node/<v>/bin`, fnm | printed by the script |
+| Windows | `C:\Program Files\nodejs`, `%LOCALAPPDATA%\Microsoft\WinGet\Links`, winget's `Gyan.FFmpeg…\bin`, `C:\ffmpeg\bin`, Chocolatey, Scoop | `$env:Path = "<folders>;" + $env:Path` |
+
+If `node` itself is not found, run the script with the full path first:
+`/opt/homebrew/bin/node "<kit-root>/scripts/env-check.mjs"` (macOS) or
+`& "C:\Program Files\nodejs\node.exe" "<kit-root>\scripts\env-check.mjs"` (Windows).
+
+Each agent command may run in a fresh shell, so put the this-session fix in front of every
+command until the permanent fix is applied. The permanent fix (only with the user's OK):
+- macOS: `echo 'export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"' >> ~/.zshenv`
+  (`~/.zshenv` is read by every zsh, including non-interactive ones), then restart Antigravity.
+- Windows: the `[Environment]::SetEnvironmentVariable(...)` line from `path.fix.permanent`,
+  then restart Antigravity.
+
 ---
 
 ## 3. Install commands
@@ -172,6 +198,7 @@ npx hyperframes render --quality looks --workers 1 -o renders/out.mp4
 | Problem | Fix |
 |---|---|
 | `doctor` says Chrome missing | `npx hyperframes browser ensure` |
+| Exit code 127 for `node` / `npx` / `ffmpeg` | Short app `PATH` — use `path.fix` from `env-check.mjs` (section 2) |
 | `ffmpeg` not found after install (Windows) | Reopen the terminal / restart Antigravity; check `where.exe ffmpeg` |
 | Node too old | Install Node 22.19+ (LTS) and reopen the terminal |
 | Preview port busy | Stop the old preview or let HyperFrames pick another port; read it from `--json` |

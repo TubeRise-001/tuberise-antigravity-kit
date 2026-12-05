@@ -31,6 +31,12 @@ Options:
 
 Per-line opt-out: put  slop-check-ignore  in a comment on that line.
 
+Layout warnings (whole composition, never errors):
+  eyebrow-label-spam  4+ small uppercase / badge labels across the scanned files
+  text-box-scenes     3+ scenes (and at least half of the text scenes) that are only text
+                      inside bordered/rounded boxes, with no <video>, <img> or drawn <svg>
+  Scan the whole project folder so these see every scene.
+
 Exit codes: 0 clean (or warnings only), 1 errors found (or warnings with --strict),
 2 bad arguments or unreadable path.`;
 
@@ -58,7 +64,16 @@ const RULES = {
   "audio-missing-id": { severity: "error", fix: "Give every <audio> an id (the mixer ignores id-less audio; the render is silent)." },
   "video-audio-flag": { severity: "error", fix: "Add `muted playsinline` or data-has-audio=\"true\" to every <video>." },
   "video-layout-animation": { severity: "error", fix: "Animate transform (x, y, scale) on a wrapper, never width/height/top/left on <video>." },
+  "eyebrow-label-spam": { severity: "warning", fix: "Keep small uppercase labels only where they add information (a chapter number, a source); let the visual or the title carry the beat." },
+  "text-box-scenes": { severity: "warning", fix: "Ask what the viewer needs to SEE: a real recording, a verified logo, an animated SVG diagram, full-bleed kinetic type or a quiet moment — not the same bordered text box." },
 };
+
+// Project-level findings are collected while scanning and evaluated at the end.
+const project = { cssUpperClasses: new Set(), cardClasses: new Set(), labels: [], segments: [] };
+// Class names that almost always mean an eyebrow/badge label …
+const EYEBROW_STRONG = /(^|[-_])(eyebrow|kicker|overline|pretitle|pre-title|supertitle|super-title|badge|pill|chip|tagline)([-_]|$)/i;
+// … and generic ones that count only when the label is also styled uppercase.
+const EYEBROW_WEAK = /(^|[-_])(label|tag|category|section-label|caption-top)([-_]|$)/i;
 
 const BUZZWORDS = [
   "unlock", "unleash", "supercharge", "revolutionize", "revolutionise", "game-changer", "game changer",
@@ -384,6 +399,9 @@ function scanFile(file) {
     if (/\bfilter\s*:/.test(m[1])) add("filter-on-footage", m.index, "Tween animates CSS filter on a <video>.");
   });
 
+  // --- collect data for project-level layout checks
+  collectLayout(masked, rel, pos, isHtml, isCss);
+
   // --- visible text: buzzwords, placeholders, emoji
   if (!isCss) {
     const vis = visibleText(masked, isHtml);
@@ -411,9 +429,146 @@ function scanFile(file) {
   }
 }
 
+// ---------------------------------------------------------------- layout (slide-deck) checks
+const classesOf = (attrs) => ((attrs.match(/\bclass\s*=\s*["']([^"']*)["']/i) || [])[1] || "").split(/\s+/).filter(Boolean);
+const styleOf = (attrs) => (attrs.match(/\bstyle\s*=\s*["']([^"']*)["']/i) || [])[1] || "";
+
+function isCardDecl(body) {
+  const bg = /(?:^|[;\s{])background(?:-color)?\s*:\s*(?!\s*(?:none|transparent|inherit|initial|unset)\b)[^;]+/i.test(body);
+  const border = /(?:^|[;\s{])border(?:-(?:top|right|bottom|left))?\s*:\s*(?!\s*(?:none|0)\b)[^;]*\d/i.test(body);
+  const radius = /border-radius\s*:\s*(\d+(?:\.\d+)?)(px|rem|em|%)/i.exec(body);
+  const rounded = radius && (radius[2] === "px" ? Number(radius[1]) >= 6 : Number(radius[1]) > 0.3);
+  const shadow = /box-shadow\s*:\s*(?!\s*none\b)/i.test(body);
+  return bg && (border || rounded || shadow);
+}
+
+function cssRules(css, fn) {
+  const re = /([^{}@]+)\{([^{}]*)\}/g;
+  let m;
+  while ((m = re.exec(css))) fn(m[1].trim(), m[2]);
+}
+
+function lastCompoundClasses(selector) {
+  return selector.split(",").flatMap((s) => {
+    const last = s.trim().split(/[\s>+~]+/).pop() || "";
+    return [...last.matchAll(/\.([\w-]+)/g)].map((x) => x[1]);
+  });
+}
+
+function elementEnd(src, openIndex, tag) {
+  const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, "gi");
+  re.lastIndex = openIndex;
+  let depth = 0, m;
+  while ((m = re.exec(src))) {
+    if (m[0].endsWith("/>")) { if (depth === 0) return m.index + m[0].length; continue; }
+    depth += m[1] ? -1 : 1;
+    if (depth === 0) return m.index + m[0].length;
+  }
+  return src.length;
+}
+
+function isCapsLabel(text) {
+  const t = text.replace(/&[a-z]+;|&#\d+;/gi, " ").trim();
+  const letters = t.replace(/[^\p{L}]/gu, "");
+  if (letters.length < 4 || t.length > 40) return false;
+  if (letters !== letters.toUpperCase() || letters === letters.toLowerCase()) return false;
+  const words = t.split(/\s+/).filter(Boolean);
+  return words.length <= 5 && (words.length >= 2 || letters.length >= 5);
+}
+
+function collectLayout(masked, rel, pos, isHtml, isCss) {
+  // CSS rules (from <style> blocks or .css files): uppercase classes and card-like classes.
+  const cssText = isCss ? masked : [...masked.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join("\n");
+  cssRules(cssText, (sel, body) => {
+    const cls = lastCompoundClasses(sel);
+    // Eyebrow signature: uppercase + tracking, or uppercase at a small size (not a big title).
+    if (/text-transform\s*:\s*uppercase/i.test(body)) {
+      const size = /font-size\s*:\s*(\d+(?:\.\d+)?)px/i.exec(body);
+      const tracked = /letter-spacing\s*:\s*(?:0?\.\d+|[1-9][\d.]*)(?:em|px|rem)/i.test(body);
+      if (tracked || !size || Number(size[1]) < 56) cls.forEach((c) => project.cssUpperClasses.add(c));
+    }
+    if (isCardDecl(body)) cls.forEach((c) => project.cardClasses.add(c));
+  });
+  if (!isHtml) return;
+
+  const body = masked.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, (m) => m.replace(/[^\n]/g, " "));
+
+  // Label candidates: element + its first direct text (text inside SVG diagrams is skipped:
+  // axis and node labels are real information, not eyebrow badges).
+  const svgRanges = [...body.matchAll(/<svg\b[\s\S]*?<\/svg>/gi)].map((x) => [x.index, x.index + x[0].length]);
+  const tagRe = /<([a-z][\w-]*)\b([^>]*)>([^<]*)/gi;
+  let m;
+  while ((m = tagRe.exec(body))) {
+    const tag = m[1].toLowerCase();
+    if (["title", "script", "style", "option", "code", "pre"].includes(tag)) continue;
+    if (svgRanges.some(([a, b]) => m.index > a && m.index < b)) continue;
+    const text = m[3].trim();
+    if (!text) continue;
+    project.labels.push({ file: rel, index: m.index, ...pos(m.index), text: text.slice(0, 40), classes: classesOf(m[2]), inlineUpper: /text-transform\s*:\s*uppercase/i.test(styleOf(m[2])) });
+  }
+
+  // Scene segments: leaf elements with data-composition-id or a "scene" class.
+  const segRe = /<([a-z][\w-]*)\b([^>]*(?:data-composition-id\s*=|class\s*=\s*["'][^"']*\bscene\b)[^>]*)>/gi;
+  const segs = [];
+  while ((m = segRe.exec(body))) {
+    const end = elementEnd(body, m.index, m[1]);
+    const idm = m[2].match(/\b(?:data-composition-id|id)\s*=\s*["']([^"']+)["']/i);
+    segs.push({ start: m.index, end, id: idm ? idm[1] : `scene@${pos(m.index).line}` });
+  }
+  const leaves = segs.filter((s) => !segs.some((o) => o !== s && o.start > s.start && o.end <= s.end));
+  const list = leaves.length ? leaves : [{ start: 0, end: body.length, id: rel }];
+  for (const s of list) {
+    const html = body.slice(s.start, s.end);
+    const svgs = [...html.matchAll(/<svg\b[\s\S]*?<\/svg>/gi)].map((x) => x[0]);
+    const meaningfulSvg = svgs.some((svg) => !/feTurbulence/i.test(svg) && (svg.match(/<(path|circle|rect|line|polyline|polygon|ellipse|use|image|text)\b/gi) || []).length >= 3);
+    const hasVisual = /<(video|img|canvas|picture|iframe|object|lottie-player)\b/i.test(html) || meaningfulSvg || /background(?:-image)?\s*:[^;"']*url\(/i.test(html);
+    const text = html.replace(/<[^>]*>/g, " ").replace(/&[a-z]+;/gi, " ").replace(/\s+/g, " ").trim();
+    const cardEls = [...html.matchAll(/<[a-z][\w-]*\b([^>]*)>/gi)].map((x) => x[1]);
+    project.segments.push({ file: rel, id: s.id, ...pos(s.start), hasVisual, hasText: text.length >= 2, cardEls });
+  }
+}
+
+function evaluateLayout() {
+  // Eyebrow / badge label spam across the composition.
+  const labels = project.labels.filter((l) => {
+    const short = l.text.split(/\s+/).length <= 5 && l.text.length <= 40;
+    const utilityUpper = l.classes.includes("uppercase") && l.classes.some((c) => /^(tracking-|text-(xs|sm|base|lg|xl)$)/.test(c));
+    const upperStyled = l.inlineUpper || utilityUpper || l.classes.some((c) => project.cssUpperClasses.has(c));
+    const strong = l.classes.some((c) => EYEBROW_STRONG.test(c));
+    const weak = l.classes.some((c) => EYEBROW_WEAK.test(c));
+    return (short && (strong || upperStyled || (weak && isCapsLabel(l.text)))) || isCapsLabel(l.text);
+  });
+  if (labels.length >= 4 && !opts.ignore.has("eyebrow-label-spam")) {
+    const first = labels[0];
+    const samples = [...new Set(labels.map((l) => l.text))].slice(0, 8);
+    violations.push({
+      file: first.file, line: first.line, column: first.column, rule: "eyebrow-label-spam", severity: "warning",
+      message: `${labels.length} small uppercase/badge labels across the composition (${samples.map((s) => `"${s}"`).join(", ")}). Reads like a slide deck.`,
+      excerpt: first.text, fix: RULES["eyebrow-label-spam"].fix, count: labels.length, samples,
+      locations: labels.slice(0, 20).map((l) => `${l.file}:${l.line}`),
+    });
+  }
+
+  // Scenes that are only text inside bordered boxes, with no visual object.
+  const isUtilityCard = (cls) => cls.some((c) => /^rounded(-(md|lg|xl|2xl|3xl|\[.+\]))?$/.test(c)) && cls.some((c) => /^bg-/.test(c)) && cls.some((c) => /^(border|shadow)(-|$)/.test(c));
+  const isCard = (attrs) => { const cls = classesOf(attrs); return cls.some((c) => project.cardClasses.has(c)) || isUtilityCard(cls) || isCardDecl(styleOf(attrs)); };
+  const textScenes = project.segments.filter((s) => s.hasText);
+  const boxOnly = textScenes.filter((s) => !s.hasVisual && s.cardEls.some(isCard));
+  if (boxOnly.length >= 3 && boxOnly.length / Math.max(1, textScenes.length) >= 0.5 && !opts.ignore.has("text-box-scenes")) {
+    const first = boxOnly[0];
+    violations.push({
+      file: first.file, line: first.line, column: first.column, rule: "text-box-scenes", severity: "warning",
+      message: `${boxOnly.length} of ${textScenes.length} scenes are only text inside bordered boxes, with no video, image or drawn SVG (${boxOnly.slice(0, 6).map((s) => s.id).join(", ")}).`,
+      excerpt: "", fix: RULES["text-box-scenes"].fix, count: boxOnly.length,
+      locations: boxOnly.map((s) => `${s.file}:${s.line} (${s.id})`),
+    });
+  }
+}
+
 for (const f of files) {
   try { scanFile(f); } catch (e) { bad(`Failed to scan ${f}: ${e.message}`); }
 }
+evaluateLayout();
 
 violations.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.column - b.column);
 const errors = violations.filter((v) => v.severity === "error").length;

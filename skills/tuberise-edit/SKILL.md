@@ -60,8 +60,13 @@ node "<kit-root>/scripts/align-script.mjs" --transcript assets/transcript.json -
 ```
 The output keeps **the script's exact words** with the transcript's timing. Check the summary:
 if `matchRate` is below 0.85, tell the user and look at `lowConfidence` words before using
-them for precise cuts. **Every on-screen word comes from `aligned-words.json` / the script.
-Never from the raw transcript.**
+them for precise cuts. **Never put raw transcript text on screen.**
+
+On-screen wording follows the profile's **On-screen text language**:
+- *Clean English* → short English phrases that carry the meaning of the line (not a
+  word-by-word translation); time them to the matching words in `aligned-words.json`.
+- *Match spoken language* → the script's own words from `aligned-words.json`.
+- In every mode, names, brands, tools and technical terms keep the script's exact spelling.
 
 Clamp the root `data-duration` to the audio's real length (`ffprobe`), not the last word.
 
@@ -74,6 +79,27 @@ Read these before writing scenes:
 
 Structure: `index.html` is the root; one sub-composition per scene in `compositions/`.
 With parts, build **only the current part**, then stop for review.
+
+### Build what the viewer needs to see
+Before writing each scene, reread its script line and the plan's "what the viewer sees".
+Build that picture, not a container for the words:
+- Real recordings, screenshots and verified logos go **big and in context** (zoomed to the
+  area that matters, with a soft spotlight), not shrunk inside a card.
+- Explanations become **animated SVG** drawn in the scene: paths that draw on, nodes that
+  connect, meters and bars that fill to real values, simple visual metaphors.
+- Key claims can be **full-bleed kinetic type** on the frame itself — no box, no border.
+- Quiet moments are allowed: one strong visual held, nothing added.
+- Small uppercase "eyebrow" labels above titles are a web habit. Use one only when it adds
+  information the title does not (a chapter number, a source); never on every scene.
+- If you notice the same box-plus-label pattern repeating, stop and pick a different visual
+  mode for the next beat. There is no fixed quota — judge it like an editor.
+
+### Background depth (deterministic)
+Give every scene one quiet depth layer in the brand palette: a soft light gradient, SVG
+`feTurbulence` grain (fixed seed) with an elliptical vignette, or a slow drift on the
+background plate across the whole scene, for example
+`tl.fromTo("#bg", { scale: 1 }, { scale: 1.04, duration: <scene length>, ease: "sine.inOut" }, 0)`.
+Real footage is the best background of all. Never leave a dead flat color alone.
 
 ### Determinism (never break)
 - `const tl = gsap.timeline({ paused: true });` and `window.__timelines["<id>"] = tl;`
@@ -97,8 +123,10 @@ With parts, build **only the current part**, then stop for review.
 - Reuse `~/.tuberise-editor/my-patterns/` snippets when they fit.
 
 ### Real assets only
-If a needed asset is missing, leave that beat as a clean, honest layout (e.g. type-only) and
-tell the user what is missing. Never fake UI, logos or numbers.
+If a needed asset is missing, ask for it (or offer the verified-logo / image-generation
+options from `tuberise-director` step 6). Until it arrives, use an honest visual that needs no
+asset — an SVG diagram or kinetic type — and tell the user what is missing.
+Never fake UI, logos or numbers.
 
 ## 5. Sound
 
@@ -124,7 +152,9 @@ npx hyperframes lint --json
 npx hyperframes check --json --snapshots
 npx hyperframes snapshot --review
 ```
-1. **slop-check**: fix every `error`; fix or justify every `warning`.
+1. **slop-check**: fix every `error`; fix or justify every `warning`. Treat
+   `eyebrow-label-spam` and `text-box-scenes` as an editor's note: look at those scenes and
+   ask whether a real visual would serve the line better.
 2. **lint / check**: fix every error (lint errors block the layout and contrast audits);
    weigh every warning. Contrast failures include a `suggestedColor`.
 3. **snapshot --review**: open `review-beats.jpg`, each `review-seam-NN.jpg` and

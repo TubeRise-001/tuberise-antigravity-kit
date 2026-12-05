@@ -51,8 +51,12 @@ Deep manuals live in `references/` — open them only when a skill points to the
 
 - **Memory:** user data goes to `~/.tuberise-editor/` or `<project>/boards/project-memory.md`.
   Never write into the kit folder.
-- **Spelling:** timing from `npx hyperframes transcribe`; words from the user's script
-  (`scripts/align-script.mjs`).
+- **Spelling:** timing from `npx hyperframes transcribe`; spelling from the user's script
+  (`scripts/align-script.mjs`). On-screen text follows the profile's on-screen text language;
+  names, brands and tech terms keep the script's spelling.
+- **Editor, not slide maker:** ask "what does the viewer need to SEE?" for every line. Real
+  recordings, verified logos, animated SVG, kinetic type, quiet moments — not the same text card
+  with an uppercase label on every beat. Keep backgrounds alive with subtle depth.
 - **No fake assets:** no invented UI, screenshots, logos or numbers. Give a checklist and wait.
 - **Images:** 2K, 16:9, subject centered (so a corner watermark can be cropped).
   Real logos: web search first.
@@ -73,7 +77,8 @@ Deep manuals live in `references/` — open them only when a skill points to the
 
 - Windows terminal is PowerShell 5.1: no `&&`; use JSON files instead of inline JSON;
   use `winget`; Python is `python` or `py`.
-- macOS: `brew`, `zsh`, `python3`.
+- macOS: `brew`, `zsh`, `python3`. If `node`/`npx` exit with 127, the app's `PATH` is short:
+  prefix `export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH";` (see `env-check.mjs` output).
 - Every helper is a Node.js `.mjs` script. There are no `.sh` scripts.
 
 License: CC BY-NC-SA 4.0 (non-commercial, credit Tube Rise, share alike).

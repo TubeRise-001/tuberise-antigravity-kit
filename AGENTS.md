@@ -80,7 +80,9 @@ On Windows, `~` means `%USERPROFILE%` (for example `C:\Users\Name\.tuberise-edit
 **Truth**
 - Never invent app UI, screenshots, logos, stats or placeholder data.
 - Real brand logos: search the web first to confirm the real logo. Never guess.
-- On-screen words use the user's written spelling (Hinglish, brand names, tech terms).
+- Spelling comes from the user's written script, never the raw transcript.
+- On-screen text follows the profile's **on-screen text language** (clean English, match
+  spoken language, or custom). Names, brands and tech terms always keep the script's spelling.
 
 **Determinism (HyperFrames)**
 - `gsap.timeline({ paused: true })`, register `window.__timelines["<id>"] = tl`.
@@ -91,6 +93,10 @@ On Windows, `~` means `%USERPROFILE%` (for example `C:\Users\Name\.tuberise-edit
   `width`/`height`/`top`/`left` on `<video>`, CSS `filter` on footage.
 
 **Taste**
+- Think like an editor: for every line ask "what does the viewer need to SEE?" Use real
+  recordings, verified logos, animated SVG diagrams, kinetic type, splits and quiet moments.
+  Do not wrap every beat in the same text card with an uppercase eyebrow label.
+- Keep backgrounds alive with one quiet depth layer (light, grain/vignette, slow drift, footage).
 - Max 2 font families, no weights 100–300, body text ≥ 40–60 px at 1080p.
 - No generic purple/cyan SaaS gradients, no dead `#000000`, no glassmorphism spam,
   no neon-border overload, no identical fade-up on everything, no emoji-as-icons,
@@ -111,6 +117,10 @@ On Windows, `~` means `%USERPROFILE%` (for example `C:\Users\Name\.tuberise-edit
 ## 5. Cross-platform
 
 - Detect the OS first (`env-check.mjs` reports it).
+- macOS apps often start with a short `PATH` (no `/opt/homebrew/bin`, `/usr/local/bin`), so
+  `node`/`npx` fail with exit 127. Prefix commands with
+  `export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH";` and offer the permanent `~/.zshenv`
+  fix that `env-check.mjs` prints.
 - macOS: `brew`, `zsh`, `python3`. Windows: `winget`, PowerShell 5.1, `python` or `py`.
 - Windows PowerShell 5.1: no `&&`, use `;` or separate commands. Pass JSON through files
   (`--variables-file vars.json`), not inline quotes.

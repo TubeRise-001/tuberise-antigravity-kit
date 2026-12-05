@@ -32,9 +32,19 @@ node "<kit-root>/scripts/env-check.mjs"
 It prints JSON: `os`, `checks` (node, ffmpeg, ffprobe, npx, git, hyperframes), `ok`, and
 `hints` with OS-specific install commands. Exit code 0 = all required tools pass.
 
-If `node` itself is missing, the script cannot run. Then detect the OS from the terminal
-(`$env:OS` in PowerShell prints `Windows_NT`; `uname` prints `Darwin` or `Linux`) and give
-the Node install command from step 2.
+### If a command exits with 127 ("command not found")
+Desktop apps often open the terminal with a short `PATH`, so `node`, `npx` or `ffmpeg` look
+missing even when they are installed. Before telling the user to install anything:
+1. Detect the OS (`$env:OS` in PowerShell prints `Windows_NT`; `uname` prints `Darwin`/`Linux`).
+2. Retry with the usual folders added:
+   - macOS / Linux: `export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"; node "<kit-root>/scripts/env-check.mjs"`
+   - Windows: `$env:Path = "C:\Program Files\nodejs;" + $env:Path; node "<kit-root>\scripts\env-check.mjs"`
+3. If it now runs, read `path.fix` in the JSON. Use `path.fix.thisSession` as a prefix on
+   **every** later terminal command in this session (each command may start a fresh shell).
+   Offer `path.fix.permanent` once, explain it in one line ("adds the tool folders to your
+   terminal's search path so this never happens again"), run it only after a yes, and ask
+   the user to restart Antigravity.
+4. Only if `node` is still not found is it really missing → install it (step 2 below).
 
 Summarize for the user in a small table: tool, found version, needed version, status.
 
@@ -63,6 +73,7 @@ Never install global npm packages. HyperFrames always runs through `npx hyperfra
 npx hyperframes doctor --json
 ```
 `doctor` always exits 0. Read the JSON and continue only when `.ok === true`.
+If this command exits with 127, apply the `path.fix.thisSession` prefix from step 1.
 If not ok, fix each finding (Chrome → `browser ensure`; FFmpeg path → install or set
 `HYPERFRAMES_FFMPEG_PATH` / `HYPERFRAMES_FFPROBE_PATH`). If two attempts fail, stop and
 explain the cause in simple words.
@@ -105,9 +116,15 @@ Ask one round at a time. Keep each option label short.
 2. **Fonts:** I have my own font files (.ttf/.woff2) · I'll name a font or describe a vibe
 3. **Shape & motion feel:** Sharp & snappy · Slightly rounded & balanced · Soft rounded & smooth
 
-### Round 3 — Sound and workflow
-1. **SFX & BGM:** I have my own files · Copyright-free built-in or code-generated · Voice only
-2. **Long videos:** Split into parts with preview review · Auto-decide by complexity
+### Round 3 — Words, sound and workflow
+1. **On-screen text language:** Clean English (even when narration is Hinglish/regional) ·
+   Match my spoken language · Custom
+2. **SFX & BGM:** I have my own files · Copyright-free built-in or code-generated · Voice only
+3. **Long videos:** Split into parts with preview review · Auto-decide by complexity
+
+Explain the first question in one line: "This is the language of titles and labels on screen.
+Many creators narrate in Hinglish but keep on-screen text in clean English for a premium look.
+Names, brands and tech terms always keep your exact spelling."
 
 ### Follow-ups (only what the answers need)
 - **Own hex codes:** ask for 3–5 codes; assign base / support / accent; check text contrast
@@ -123,6 +140,10 @@ Ask one round at a time. Keep each option label short.
   files into the project's `assets/fonts/` when a project exists; in the profile, record
   the family names and source URLs. Never use weights 100–300.
 - **Own SFX/BGM:** ask for the folder path; record it.
+- **Custom on-screen language:** ask for one line describing it (for example "Hindi in
+  Devanagari for titles, English for tech labels") and save it word for word.
+- **Narration language:** ask which language they usually speak in (needed later to pick the
+  transcription model) and save it next to the on-screen language.
 
 ### Mapping feel to motion defaults
 | Feel | Corner radius | Card ease | Card duration |

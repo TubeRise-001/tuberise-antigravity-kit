@@ -17,6 +17,8 @@ Keep values concrete (hex codes, font names, numbers) so every video can reuse t
 - **Theme base:** <dark editorial | clean light | match my footage>
 - **Typical length:** <e.g. 6–12 min long-form, 30–55 s Shorts>
 - **Language of narration:** <e.g. Hinglish, English, Hindi>
+- **On-screen text language:** <Clean English | Match spoken language | Custom: note>
+  (Names, brands, tools and technical terms always keep the script's exact spelling.)
 
 ## 2. Color (60-30-10)
 
