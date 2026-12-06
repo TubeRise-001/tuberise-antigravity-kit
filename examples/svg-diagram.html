@@ -1,0 +1,144 @@
+<!doctype html>
+<!--
+  Tube Rise example — animated SVG diagram (flow + progress meter)
+  Pattern inspiration only: study the craft, never copy blindly. Always adapt the palette,
+  fonts, words and timing to the creator's brand profile and script.
+  Craft notes:
+  - A concept becomes a picture: nodes, a connecting path that draws itself, a traveller dot.
+  - The meter shows progress through the steps, not a made-up statistic. If you show a real
+    number, it must come from the creator's script or a source they gave you.
+  - Vector stays sharp at 4K; everything lives on one paused GSAP timeline.
+  - Each step lights up exactly when the narration reaches it (sync to aligned-words.json).
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* Example values: replace with the brand profile (base / support / accent / text). */
+      :root {
+        --bg: #121316;
+        --surface: #1c1e23;
+        --accent: #e2a04a;
+        --text: #f1eee7;
+        --font-display: "Inter", "Helvetica Neue", Arial, sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; font-family: var(--font-display); color: var(--text); }
+
+      #light {
+        position: absolute; left: 50%; top: 55%; width: 1500px; height: 1000px; margin: -500px 0 0 -750px;
+        background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--surface) 90%, transparent) 0%, transparent 65%);
+      }
+      #vignette {
+        position: absolute; inset: 0; pointer-events: none;
+        background: radial-gradient(ellipse at 50% 50%, transparent 55%, color-mix(in srgb, var(--bg) 85%, transparent) 100%);
+      }
+      #grain { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.06; mix-blend-mode: overlay; pointer-events: none; }
+
+      #title { position: absolute; left: 160px; top: 120px; font-size: 64px; font-weight: 700; letter-spacing: -0.02em; overflow: hidden; }
+      #title .in { display: inline-block; }
+      #diagram { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+      .node-ring { fill: var(--bg); stroke: color-mix(in srgb, var(--text) 30%, var(--bg)); stroke-width: 4; }
+      .node-core { fill: var(--accent); }
+      .node-label { fill: var(--text); font-size: 48px; font-weight: 600; text-anchor: middle; font-family: var(--font-display); }
+      .node-note { fill: color-mix(in srgb, var(--text) 65%, var(--bg)); font-size: 34px; font-weight: 500; text-anchor: middle; font-family: var(--font-display); }
+      #track { stroke: color-mix(in srgb, var(--text) 16%, var(--bg)); stroke-width: 6; fill: none; stroke-linecap: round; }
+      #path { stroke: var(--accent); stroke-width: 6; fill: none; stroke-linecap: round; }
+      #dot { fill: var(--text); }
+      #meter-track { fill: color-mix(in srgb, var(--text) 12%, var(--bg)); }
+      #meter-fill { fill: var(--accent); }
+      .step { fill: var(--text); font-weight: 700; } /* starting fill-opacity is an attribute, so GSAP can animate it */
+      .meter-label { fill: color-mix(in srgb, var(--text) 70%, var(--bg)); font-size: 36px; font-weight: 500; font-family: var(--font-display); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="8" data-width="1920" data-height="1080">
+      <div id="light" data-layout-ignore></div>
+      <!-- Depth layers sit BELOW the content and carry data-layout-ignore (texture, not reading).
+           Film grain uses a fixed seed, so every render is identical. -->
+      <div id="vignette" data-layout-ignore></div>
+      <svg id="grain" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-layout-ignore>
+        <filter id="grain-f">
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="11" stitchTiles="stitch" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#grain-f)" />
+      </svg>
+
+      <h1 id="title"><span class="in">How a good scene is built</span></h1>
+
+      <svg id="diagram" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg">
+        <!-- Track (always visible, quiet) and the accent path that draws over it -->
+        <line id="track" x1="400" y1="520" x2="1520" y2="520" />
+        <line id="path" x1="400" y1="520" x2="1520" y2="520" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" />
+        <circle id="dot" cx="400" cy="520" r="12" />
+
+        <g class="node" id="n1" transform="translate(400 520)">
+          <circle class="node-ring" r="58" />
+          <circle class="node-core" r="22" />
+          <text class="node-label" y="140">Hook</text>
+          <text class="node-note" y="192">a reason to stay</text>
+        </g>
+        <g class="node" id="n2" transform="translate(960 520)">
+          <circle class="node-ring" r="58" />
+          <circle class="node-core" r="22" />
+          <text class="node-label" y="140">Promise</text>
+          <text class="node-note" y="192">what they will get</text>
+        </g>
+        <g class="node" id="n3" transform="translate(1520 520)">
+          <circle class="node-ring" r="58" />
+          <circle class="node-core" r="22" />
+          <text class="node-label" y="140">Payoff</text>
+          <text class="node-note" y="192">deliver it, clearly</text>
+        </g>
+
+        <!-- Progress meter: steps completed, not a statistic -->
+        <g id="meter" transform="translate(400 880)">
+          <rect id="meter-track" width="1120" height="14" rx="7" />
+          <rect id="meter-fill" width="1120" height="14" rx="7" />
+          <text class="meter-label" y="-28">Step <tspan id="s1" class="step" fill-opacity="0.3">1</tspan>  <tspan id="s2" class="step" fill-opacity="0.3">2</tspan>  <tspan id="s3" class="step" fill-opacity="0.3">3</tspan></text>
+        </g>
+      </svg>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      // Step times: in a real edit, take these from boards/aligned-words.json (the spoken word).
+      const STEP_AT = [1.0, 3.0, 5.0];
+      const X = [400, 960, 1520];
+
+      // Rule for seek-safe timelines: one fromTo per property per element, later moves use to().
+      gsap.set("#meter-fill", { scaleX: 0, transformOrigin: "0% 50%" });
+      gsap.set(".node-ring, .node-core", { transformOrigin: "50% 50%" });
+
+      tl.fromTo("#light", { scale: 1 }, { scale: 1.08, duration: 8, ease: "sine.inOut" }, 0);
+      tl.fromTo("#title .in", { yPercent: 110 }, { yPercent: 0, duration: 0.7, ease: "power4.out" }, 0.2);
+      tl.fromTo("#track", { attr: { x2: 400 } }, { attr: { x2: 1520 }, duration: 0.9, ease: "power3.inOut" }, 0.4);
+      tl.fromTo("#meter", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.out" }, 0.6);
+
+      STEP_AT.forEach((t, i) => {
+        const n = `#n${i + 1}`;
+        // Node arrives from its centre; its words follow a beat later.
+        tl.fromTo(`${n} .node-ring, ${n} .node-core`, { scale: 0 }, { scale: 1, duration: 0.5, ease: "back.out(1.4)", stagger: 0.06 }, t);
+        tl.fromTo(`${n} text`, { opacity: 0, x: -12 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.08 }, t + 0.15);
+        // Meter grows one third per step; the matching step number lights up on the same beat.
+        tl.to("#meter-fill", { scaleX: (i + 1) / 3, duration: 0.6, ease: "power3.inOut" }, t);
+        tl.fromTo(`#s${i + 1}`, { attr: { "fill-opacity": 0.3 } }, { attr: { "fill-opacity": 1 }, duration: 0.3, ease: "power2.out" }, t);
+        // The accent path draws and the traveller dot moves on to the next node.
+        if (i < STEP_AT.length - 1) {
+          tl.to("#path", { attr: { "stroke-dashoffset": 1 - (i + 1) / 2 }, duration: 1.2, ease: "power2.inOut" }, t + 0.6);
+          tl.to("#dot", { attr: { cx: X[i + 1] }, duration: 1.2, ease: "power2.inOut" }, t + 0.6);
+        }
+      });
+
+      // Final emphasis: the earlier steps step back, the payoff core pulses once.
+      tl.to("#n1, #n2", { opacity: 0.45, duration: 0.6, ease: "power2.out" }, 6.2);
+      tl.to("#n3 .node-core", { scale: 1.35, duration: 0.35, ease: "power2.out", yoyo: true, repeat: 1 }, 6.2);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

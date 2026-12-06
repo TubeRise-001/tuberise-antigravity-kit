@@ -32,7 +32,7 @@ brand once, remembers it, and adapts to every new video — while blocking the
 - **Syncs sound in code.** Soft, copyright-free SFX land on the exact frame, never by eye.
 - **Checks its own work.** An anti-slop linter, HyperFrames checks, and a visual review of
   contact sheets before anything is called "done".
-- **Asks before heavy renders.** You choose 1080p or 4K.
+- **Asks before heavy renders.** You choose 1080p or true 4K (`--resolution landscape-4k` / `portrait-4k`).
 
 ---
 
@@ -199,6 +199,13 @@ Load memory → Check tools → Ask for audio + exact script → Your visual ide
 | `scripts/sfx-sync.mjs` | Writes SFX/BGM clips into `index.html` from a cue list, frame-accurate |
 
 Run any script with `--help` to see its options.
+
+### Reference scenes
+
+`examples/` has five small, lint-clean HyperFrames scenes — kinetic type, an animated SVG
+diagram, a split compare, a screen-recording focus with clamped zoom, and a quiet beat. They
+are **pattern inspiration**: the agent studies the craft and adapts it to your brand and
+script; it never copies them as-is. See [`examples/README.md`](examples/README.md).
 
 ### Your memory (outside the kit, never uploaded)
 

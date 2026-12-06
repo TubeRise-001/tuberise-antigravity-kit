@@ -67,6 +67,27 @@ Linux: see `<kit-root>/references/hyperframes-os-guide.md`.
 
 Never install global npm packages. HyperFrames always runs through `npx hyperframes`.
 
+### Transcription engine (whisper.cpp)
+`hyperframes transcribe` runs whisper.cpp locally. It is **not** bundled. Read `transcription`
+in the env-check JSON (it never blocks `ok`):
+- `ready` → nothing to do.
+- `homebrew-on-first-use` (macOS) / `build-on-first-use` → the first transcribe sets it up by
+  itself (a few minutes, once). Tell the user so they are not surprised.
+- `unavailable` → usually **Windows without cmake or the C++ build tools**. Offer, in this order:
+  1. **Install the build tools** (one command per line; Build Tools is a large download, ask first):
+     `winget install -e --id Kitware.CMake`, then
+     `winget install -e --id Microsoft.VisualStudio.2022.BuildTools --override "--passive --add Microsoft.VisualStudio.Workload.VCTools"`.
+     Reopen the terminal, re-run env-check.
+  2. **Prebuilt binary, no build:** download `whisper-bin-x64.zip` from
+     https://github.com/ggml-org/whisper.cpp/releases, unzip, then point HyperFrames at it:
+     `$env:HYPERFRAMES_WHISPER_PATH = "<full path to whisper-cli.exe>"` (this session) or
+     `[Environment]::SetEnvironmentVariable("HYPERFRAMES_WHISPER_PATH", "<path>", "User")` (permanent).
+  3. **Existing subtitles:** if the user already has `.srt`/`.vtt` (from CapCut, Premiere,
+     YouTube Studio), import them: `npx hyperframes transcribe subtitles.srt`. Timing is per
+     cue, so word timing is approximate; `align-script.mjs` still fixes the spelling.
+  4. **English-only narration:** `npx hyperframes models install parakeet` (large download,
+     ask first), then add `--engine parakeet` to transcribe. Not for Hindi/Hinglish.
+
 ## 3. Confirm with HyperFrames doctor
 
 ```

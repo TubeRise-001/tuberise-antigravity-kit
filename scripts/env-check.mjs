@@ -37,8 +37,12 @@ Output (JSON):
   { ok, os: {platform, release, arch, shell, packageManager, home},
     path: { repaired, toolsFoundOnlyOutsidePath, addedDirs, fix: {thisSession, permanent} },
     checks: { node, ffmpeg, ffprobe, npx, git, hyperframes },
+    transcription: { ready, method, note, whisper, cmake, cxxCompiler, missing, fallbacks },
     memoryDir: { path, exists, brandProfile, learnedRules },
     hints: [ ...OS-specific install commands for anything missing ] }
+
+Transcription (whisper.cpp for \`hyperframes transcribe\`) is reported but never changes
+\`ok\`: there are fallbacks (prebuilt whisper-cli, importing .srt/.vtt, Parakeet for English).
 
 Exit codes: 0 = all required tools OK, 1 = something required is missing or too old,
 2 = bad arguments.`;
@@ -366,6 +370,96 @@ if (missingOptional("git")) {
 if (checks.hyperframes && checks.hyperframes.found && !checks.hyperframes.ok) {
   hints.push("HyperFrames is older than 0.10.12 — run: npx hyperframes@latest --version");
 }
+// ---------- transcription readiness (optional: never changes `ok`) ----------
+// HyperFrames looks for whisper.cpp in this order: $HYPERFRAMES_WHISPER_PATH → `whisper-cli`
+// on PATH (and Homebrew's folders on macOS) → its own cached build → `brew install whisper-cpp`
+// (macOS) → building from source with git + cmake + a C/C++ compiler.
+function detectTranscription() {
+  const pathDirs = (process.env[PATH_KEY] || "").split(sep).filter(Boolean);
+  const exe = isWin ? ".exe" : "";
+  const envPath = process.env.HYPERFRAMES_WHISPER_PATH;
+  let whisper = { found: false, path: null, source: null };
+  if (envPath && fs.existsSync(envPath)) whisper = { found: true, path: envPath, source: "HYPERFRAMES_WHISPER_PATH" };
+  if (!whisper.found) {
+    const onPath = whichIn(pathDirs, "whisper-cli") || (mac ? whichIn(["/opt/homebrew/bin", "/usr/local/bin"], "whisper-cli") : null);
+    if (onPath) whisper = { found: true, path: onPath, source: "system" };
+  }
+  if (!whisper.found) {
+    const roots = [path.join(home, ".cache", "hyperframes")];
+    if (isWin && process.env.LOCALAPPDATA) roots.push(path.join(process.env.LOCALAPPDATA, "hyperframes"));
+    for (const r of roots) {
+      const b = path.join(r, "whisper", "whisper.cpp", "build");
+      const hit = [path.join(b, "bin", "Release", "whisper-cli" + exe), path.join(b, "bin", "whisper-cli" + exe), path.join(b, "whisper-cli" + exe)]
+        .find((f) => fs.existsSync(f));
+      if (hit) { whisper = { found: true, path: hit, source: "hyperframes cached build" }; break; }
+    }
+  }
+
+  const cm = run("cmake", ["--version"], 10000);
+  const cmake = { found: cm.ok, version: cm.ok ? parseVersion(cm.out) : null };
+
+  let cxx = { found: false, detail: null };
+  if (isWin) {
+    const vswhere = path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Microsoft Visual Studio", "Installer", "vswhere.exe");
+    if (fs.existsSync(vswhere)) {
+      const r = run(vswhere, ["-latest", "-products", "*", "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64", "-property", "installationPath"], 10000);
+      const dir = r.ok ? r.out.trim().split(/\r?\n/)[0] : "";
+      if (dir) cxx = { found: true, detail: `Visual Studio C++ build tools (${dir})` };
+    }
+    if (!cxx.found && whichIn(pathDirs, "cl")) cxx = { found: true, detail: "cl.exe on PATH" };
+  } else if (mac) {
+    // Do not call clang/cc directly: without the Command Line Tools they open an install popup.
+    const xs = run("xcode-select", ["-p"], 5000);
+    if (xs.ok && xs.out.trim()) cxx = { found: true, detail: `Xcode Command Line Tools (${xs.out.trim().split("\n")[0]})` };
+  } else {
+    const c = ["c++", "g++", "clang++", "cc"].map((n) => whichIn(pathDirs, n)).find(Boolean);
+    if (c) cxx = { found: true, detail: c };
+  }
+
+  const brewOk = mac && pm.found;
+  let method;
+  if (whisper.found) method = "ready";
+  else if (brewOk) method = "homebrew-on-first-use";
+  else if (checks.git.found && cmake.found && cxx.found) method = "build-on-first-use";
+  else method = "unavailable";
+
+  const missing = whisper.found || brewOk ? [] : [!checks.git.found && "git", !cmake.found && "cmake", !cxx.found && "C/C++ compiler"].filter(Boolean);
+  const notes = {
+    ready: `whisper.cpp found (${whisper.source}).`,
+    "homebrew-on-first-use": "First `hyperframes transcribe` runs `brew install whisper-cpp` automatically (a few minutes, once).",
+    "build-on-first-use": "First `hyperframes transcribe` builds whisper.cpp from source (a few minutes, once).",
+    unavailable: `Local whisper.cpp cannot be set up yet (missing: ${missing.join(", ")}). Use a fix or a fallback below.`,
+  };
+  return {
+    ready: method !== "unavailable",
+    method,
+    note: notes[method],
+    whisper,
+    cmake,
+    cxxCompiler: cxx,
+    missing,
+    fallbacks: method === "unavailable" ? [
+      isWin ? "Prebuilt binary: download whisper-bin-x64.zip from https://github.com/ggml-org/whisper.cpp/releases, unzip it, find whisper-cli.exe (often in a Release subfolder), then $env:HYPERFRAMES_WHISPER_PATH = \"<full path to whisper-cli.exe>\""
+            : "Prebuilt or self-built whisper-cli: put it on PATH or set HYPERFRAMES_WHISPER_PATH to its full path",
+      "Import existing subtitles: npx hyperframes transcribe subtitles.srt (or .vtt) — timing is per cue, so word timing is approximate",
+      "English-only narration: npx hyperframes models install parakeet, then transcribe with --engine parakeet (ask first: large download)",
+    ] : [],
+  };
+}
+const transcription = detectTranscription();
+if (!transcription.ready) {
+  if (isWin) {
+    if (transcription.missing.includes("git")) hints.push("Transcription: winget install -e --id Git.Git");
+    if (transcription.missing.includes("cmake")) hints.push("Transcription: winget install -e --id Kitware.CMake");
+    if (transcription.missing.includes("C/C++ compiler")) hints.push('Transcription: winget install -e --id Microsoft.VisualStudio.2022.BuildTools --override "--passive --add Microsoft.VisualStudio.Workload.VCTools"   (large download; ask first)');
+    hints.push("Transcription without building: see transcription.fallbacks (prebuilt whisper-cli.exe, import .srt/.vtt, or Parakeet for English).");
+  } else if (platform === "linux") {
+    hints.push("Transcription: sudo apt-get install -y git cmake build-essential   (user runs sudo), or see transcription.fallbacks.");
+  } else if (mac) {
+    hints.push("Transcription: install Homebrew (https://brew.sh), then: brew install whisper-cpp");
+  }
+}
+
 if (isWin && hints.length) hints.push("After winget installs, close and reopen the terminal (or restart Antigravity) so PATH updates.");
 hints.push("Then run: npx hyperframes browser ensure");
 hints.push("Then run: npx hyperframes doctor --json   (continue only when .ok is true)");
@@ -389,6 +483,7 @@ const result = {
   },
   path: pathInfo,
   checks,
+  transcription,
   memoryDir,
   hints,
 };
@@ -407,6 +502,7 @@ if (opts.pretty) {
     pathInfo.repaired
       ? `PATH: ${toolsOnlyInAddedDirs.join(", ")} found only in ${neededDirs.join(", ")} (not on your terminal PATH) — see fix below.`
       : "PATH: OK",
+    `Transcription (whisper.cpp): ${transcription.ready ? "OK" : "NOT READY"} — ${transcription.note}`,
     `Memory folder: ${memPath} — ${memoryDir.exists ? "exists" : "not created yet"}; brand profile: ${memoryDir.brandProfile ? "yes" : "no"}`,
     "",
     ok ? "All required tools OK." : "Some required tools are missing or too old.",

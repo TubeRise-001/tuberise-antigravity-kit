@@ -35,6 +35,11 @@ The most common AI-edit failure is not a bad color. It is **every beat becoming 
 rounded rectangle with a small ALL-CAPS label on top and a few words inside**. Each frame
 looks tidy; the video feels like an HTML slide deck, not an edit.
 
+**Reference scenes:** `examples/` in the kit root holds five lint-clean scenes (kinetic type,
+animated SVG diagram, split compare, screen focus with clamped zoom, quiet beat). They are
+pattern inspiration only: study the craft, never copy blindly — always adapt to the user's
+brand and script.
+
 ### Think like the editor in the room
 For every line, ask: **"What does the viewer genuinely need to SEE right now to understand
 or feel this?"** Then choose from the full visual vocabulary:

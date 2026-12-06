@@ -34,6 +34,7 @@ The full entry guide is in `AGENTS.md`. This file is the short version.
 | Timestamped fixes, "remember this", "save this style" | `tuberise-fix-learn` |
 
 Deep manuals live in `references/` — open them only when a skill points to them.
+`examples/` holds five lint-clean reference scenes: pattern inspiration only, always adapted.
 
 ---
 
@@ -58,7 +59,7 @@ Deep manuals live in `references/` — open them only when a skill points to the
   recordings, verified logos, animated SVG, kinetic type, quiet moments — not the same text card
   with an uppercase label on every beat. Keep backgrounds alive with subtle depth.
 - **No fake assets:** no invented UI, screenshots, logos or numbers. Give a checklist and wait.
-- **Images:** 2K, 16:9, subject centered (so a corner watermark can be cropped).
+- **Images:** 2K in the video's shape (16:9 long-form; 9:16 or 3:4 for Shorts), subject centered or upper-center (so a corner watermark can be cropped).
   Real logos: web search first.
 - **Determinism:** paused GSAP timelines on `window.__timelines`; no `Math.random`,
   `setTimeout`, `requestAnimationFrame`, `repeat: -1`, CSS animations; every `<audio>` has an
@@ -68,7 +69,8 @@ Deep manuals live in `references/` — open them only when a skill points to the
 - **QA gate:** `scripts/slop-check.mjs`, `hyperframes lint --json`,
   `hyperframes check --json --snapshots`, `hyperframes snapshot --review`, then inspect.
 - **Audio:** copyright-free only, soft SFX by default, synced with `scripts/sfx-sync.mjs`.
-- **Render:** ask first, confirm 1080p vs 4K, always `--workers 1`.
+- **Render:** ask first, confirm 1080p vs 4K, always `--workers 1`. 4K needs
+  `--resolution landscape-4k` (16:9) or `--resolution portrait-4k` (9:16).
 - **Honesty:** weak idea → explain why, offer a sharper option.
 
 ---

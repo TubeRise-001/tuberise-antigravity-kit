@@ -1,0 +1,90 @@
+<!doctype html>
+<!--
+  Tube Rise example — quiet beat (a breathing moment between dense sections)
+  Pattern inspiration only: study the craft, never copy blindly. Always adapt the palette,
+  fonts, words and timing to the creator's brand profile and script.
+  Craft notes:
+  - Almost nothing happens, on purpose. It lets the last idea land before the next one.
+  - One short line, small and slow. No SFX, or one very soft tone. Music can dip here.
+  - The background is still alive: slow light drift, film grain, soft vignette.
+  - Use it 1–3 times in a long video, after a key point or before a chapter change.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* Example values: replace with the brand profile (base / support / accent / text). */
+      :root {
+        --bg: #121316;
+        --surface: #1c1e23;
+        --accent: #e2a04a;
+        --text: #f1eee7;
+        --font-display: "Inter", "Helvetica Neue", Arial, sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; font-family: var(--font-display); color: var(--text); }
+
+      #light {
+        position: absolute; left: 50%; top: 50%; width: 1500px; height: 1500px;
+        margin: -750px 0 0 -750px; border-radius: 50%;
+        background: radial-gradient(circle, color-mix(in srgb, var(--surface) 100%, transparent) 0%, transparent 60%);
+      }
+      #warm {
+        position: absolute; left: 50%; top: 58%; width: 900px; height: 900px;
+        margin: -450px 0 0 -450px; border-radius: 50%;
+        background: radial-gradient(circle, color-mix(in srgb, var(--accent) 10%, transparent) 0%, transparent 65%);
+      }
+      #vignette {
+        position: absolute; inset: 0; pointer-events: none;
+        background: radial-gradient(ellipse at 50% 50%, transparent 45%, color-mix(in srgb, var(--bg) 92%, transparent) 100%);
+      }
+      #grain { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.08; mix-blend-mode: overlay; pointer-events: none; }
+
+      #center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+      #line { font-size: 60px; font-weight: 500; letter-spacing: -0.005em; color: color-mix(in srgb, var(--text) 88%, var(--bg)); }
+      #rule { width: 120px; height: 3px; margin-top: 40px; border-radius: 2px; background: var(--accent); transform-origin: 50% 50%; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="6" data-width="1920" data-height="1080">
+      <div id="light" data-layout-ignore></div>
+      <div id="warm" data-layout-ignore></div>
+      <!-- Depth layers sit BELOW the content and carry data-layout-ignore (texture, not reading).
+           Film grain uses a fixed seed, so every render is identical. -->
+      <div id="vignette" data-layout-ignore></div>
+      <svg id="grain" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-layout-ignore>
+        <filter id="grain-f">
+          <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="3" stitchTiles="stitch" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#grain-f)" />
+      </svg>
+
+      <div id="center">
+        <p id="line">Let that land.</p>
+        <div id="rule"></div>
+      </div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      // The room breathes: light drifts, the warm glow swells and settles.
+      tl.fromTo("#light", { xPercent: -6, yPercent: 3 }, { xPercent: 5, yPercent: -2, duration: 6, ease: "sine.inOut" }, 0);
+      tl.fromTo("#warm", { scale: 0.9, opacity: 0.6 }, { scale: 1.1, opacity: 1, duration: 3, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0);
+
+      // One line, slow and soft: it settles in with a tiny scale, no slide, no bounce.
+      // (Animate transforms and opacity only; letter-spacing or font-size would snap to pixels.)
+      tl.fromTo("#line", { opacity: 0, scale: 1.03 }, { opacity: 1, scale: 1, duration: 1.6, ease: "power2.out" }, 0.6);
+      tl.fromTo("#rule", { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "power2.inOut" }, 1.2);
+
+      // Leave as quietly as it came.
+      tl.to("#line, #rule", { opacity: 0, duration: 0.9, ease: "power2.in" }, 4.9);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

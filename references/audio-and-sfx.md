@@ -118,8 +118,29 @@ than 0.25 s.
 ### BGM under voice
 - **12–18 dB below the voice** in normal sections.
 - **20–28 dB below** in dense tutorials (lots of UI, numbers, steps).
-- Rough gain guide for `data-volume` (1.0 = 0 dB): −12 dB ≈ 0.25, −18 dB ≈ 0.13,
-  −24 dB ≈ 0.063, −28 dB ≈ 0.04. Fine-tune by ear in Studio.
+- These gaps are **between measured loudness levels**, not `data-volume` values. Calibrate:
+
+### Calibrate `data-volume` from measured loudness (never guess)
+`data-volume` is **linear gain on that file** (1.0 = unchanged, 0.5 ≈ −6 dB, 0.25 ≈ −12 dB,
+max 3.98 ≈ +12 dB). It is relative to how loud the file already is, so the same 0.13 can be
+too loud on a mastered track and too quiet on a soft one.
+1. Measure integrated loudness of the voice and the BGM:
+   ```
+   ffmpeg -hide_banner -nostats -i assets/voice.wav -af ebur128 -f null -
+   ffmpeg -hide_banner -nostats -i assets/bgm.mp3 -af ebur128 -f null -
+   ```
+   Read `I: … LUFS` under "Integrated loudness" in the Summary at the end. If only part of the
+   BGM is used (`data-media-start`), measure that part: add `-ss <start> -t <seconds>`
+   before `-i`. (PowerShell: use `NUL` instead of the last `-` if it fails.)
+2. If the voice clip has its own `data-volume` other than 1, add `20 × log10(voiceVolume)` to
+   the voice LUFS.
+3. `targetBgmLUFS = voiceLUFS − gap` (gap 12–18 dB, or 20–28 dB in dense tutorials).
+4. `gainDb = targetBgmLUFS − bgmLUFS`, then `data-volume = 10^(gainDb / 20)` (3 decimals).
+   Example: voice −16, BGM −9, gap 18 → target −34 → gain −25 dB → `data-volume="0.056"`.
+5. Write it with `sfx-sync.mjs` (BGM `volume`), fine-tune by ear in Studio, then check the
+   render's loudness (above). HyperFrames can also match one clip to another's LUFS:
+   `npx hyperframes normalize-audio`.
+- Rule of thumb only: gain −12 dB ≈ 0.25, −18 dB ≈ 0.126, −24 dB ≈ 0.063, −28 dB ≈ 0.04.
 - Duck further while the voice speaks and rise in gaps if the creator wants a "breathing"
   bed (HyperFrames `volume` automation; see the HyperFrames `media-use` / audio skills).
 

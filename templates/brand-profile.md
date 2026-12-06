@@ -55,6 +55,9 @@ Keep values concrete (hex codes, font names, numbers) so every video can reuse t
 ## 5. Captions and titles
 
 - **Captions:** <on/off, style, max words per line>
+- **Captions language:** <Spoken language (default) | Custom: note>
+  (Captions are word-for-word subtitles. Titles, callouts and diagram text follow the
+  On-screen text language instead.)
 - **Title style:** <e.g. mask reveal, accent underline>
 - **Lower thirds:** <style notes>
 

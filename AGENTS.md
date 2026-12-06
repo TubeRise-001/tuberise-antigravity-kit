@@ -20,6 +20,7 @@ This file is the entry guide for agents that read `AGENTS.md` (Antigravity works
 | `skills/tuberise-fix-learn/` | Timestamped fixes, lesson memory, saved patterns |
 | `references/` | Deep manuals, loaded on demand (craft, typography, motion, audio, OS) |
 | `scripts/` | Zero-dependency Node.js tools (`.mjs`), run with `node` on any OS |
+| `examples/` | Five lint-clean reference scenes — pattern inspiration, never copied blindly |
 | `templates/` | Starting files for brand profile, learned rules, project memory |
 
 **Kit root** = the folder that contains `.antigravity-plugin/plugin.json`.
@@ -70,6 +71,7 @@ On Windows, `~` means `%USERPROFILE%` (for example `C:\Users\Name\.tuberise-edit
    the contact sheets with `read_file` and score the 5-point rubric.
 10. **Render only when asked.** Confirm 1080p vs 4K, then
     `npx hyperframes render --quality looks --workers 1 -o renders/out.mp4`.
+    For 4K add `--resolution landscape-4k` (16:9) or `--resolution portrait-4k` (9:16).
 11. **Learn.** Repeatable lessons → `learned-rules.md` (merge, cap 35).
     One-off fixes → `project-memory.md`.
 

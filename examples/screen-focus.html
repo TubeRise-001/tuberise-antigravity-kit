@@ -1,0 +1,139 @@
+<!doctype html>
+<!--
+  Tube Rise example — screen focus (real screen recording, clamped zoom, clean highlight)
+  Pattern inspiration only: study the craft, never copy blindly. Always adapt the palette,
+  fonts, words and timing to the creator's brand profile and script.
+  Assets: replace assets/screen-recording.mp4 with the creator's REAL recording.
+  Never invent app UI or fake a screen.
+  Craft notes:
+  - The camera moves a WRAPPER (transform only). The <video> itself is never resized or
+    moved with width/height/top/left, and gets no CSS filter (HyperFrames rules).
+  - Zoom is clamped (MAX_ZOOM) and the pan is clamped so the frame edge never shows a gap.
+  - The highlight is a calm outline plus a soft dim around it, made with an SVG mask
+    (black inside a <mask> is a stencil, not a visible colour).
+  - Push in on the word that names the thing, hold while it is explained, then pull back.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* Example values: replace with the brand profile (base / support / accent / text). */
+      :root {
+        --bg: #121316;
+        --surface: #1c1e23;
+        --accent: #e2a04a;
+        --text: #f1eee7;
+        --font-display: "Inter", "Helvetica Neue", Arial, sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; font-family: var(--font-display); color: var(--text); }
+
+      #light {
+        position: absolute; inset: 0;
+        background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--surface) 95%, transparent) 0%, transparent 65%);
+      }
+      #vignette {
+        position: absolute; inset: 0; pointer-events: none;
+        background: radial-gradient(ellipse at 50% 50%, transparent 60%, color-mix(in srgb, var(--bg) 80%, transparent) 100%);
+      }
+      #grain { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.05; mix-blend-mode: overlay; pointer-events: none; }
+
+      /* Screen frame: 1536x864 (16:9), centred. */
+      #frame {
+        position: absolute; left: 192px; top: 108px; width: 1536px; height: 864px;
+        border-radius: 18px; overflow: hidden; background: var(--surface);
+        box-shadow: 0 40px 100px -40px color-mix(in srgb, var(--bg) 95%, transparent),
+                    0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
+      }
+      #cam { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform; }
+      #rec { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      #focus { position: absolute; inset: 0; width: 100%; height: 100%; }
+      #dim { fill: var(--bg); }
+      #ring { fill: none; stroke: var(--accent); stroke-width: 4; }
+
+      #caption {
+        position: absolute; left: 192px; top: 1000px; font-size: 44px; font-weight: 600;
+        letter-spacing: -0.01em; overflow: hidden; white-space: nowrap;
+      }
+      #caption .in { display: inline-block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="8" data-width="1920" data-height="1080">
+      <div id="light" data-layout-ignore></div>
+      <!-- Depth layers sit BELOW the content and carry data-layout-ignore (texture, not reading).
+           Film grain uses a fixed seed, so every render is identical. -->
+      <div id="vignette" data-layout-ignore></div>
+      <svg id="grain" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-layout-ignore>
+        <filter id="grain-f">
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="5" stitchTiles="stitch" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#grain-f)" />
+      </svg>
+
+      <div id="frame">
+        <div id="cam">
+          <video id="rec" class="clip" src="assets/screen-recording.mp4" muted playsinline
+                 data-start="0" data-duration="8" data-track-index="1"></video>
+          <!-- Spotlight in frame pixels (1536x864). Set FOCUS below; the script places these. -->
+          <svg id="focus" viewBox="0 0 1536 864" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <mask id="spot">
+                <rect width="1536" height="864" fill="#fff" />
+                <rect id="hole" rx="14" fill="#000" />
+              </mask>
+            </defs>
+            <rect id="dim" width="1536" height="864" mask="url(#spot)" opacity="0" />
+            <rect id="ring" rx="14" />
+          </svg>
+        </div>
+      </div>
+
+      <div id="caption"><span class="in">Name the one thing to look at</span></div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      // ---- Settings: replace with the real region and the narration's timing ----
+      const W = 1536, H = 864;                                  // frame size in px
+      const FOCUS = { x: 900, y: 180, w: 420, h: 240 };         // region to show, frame px
+      const MAX_ZOOM = 1.6;                                      // never push in further
+      const PUSH_AT = 1.8, PULL_AT = 5.6;                        // from aligned-words.json
+
+      // Zoom so the region fills about 60% of the frame, clamped to MAX_ZOOM.
+      const zoom = Math.min(MAX_ZOOM, Math.max(1, 0.6 * Math.min(W / FOCUS.w, H / FOCUS.h)));
+      // Pan so the region's centre moves toward the frame centre, clamped so no edge shows.
+      const clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));
+      const cx = FOCUS.x + FOCUS.w / 2, cy = FOCUS.y + FOCUS.h / 2;
+      const panX = clamp((W / 2 - cx) * zoom, ((zoom - 1) * W) / 2);
+      const panY = clamp((H / 2 - cy) * zoom, ((zoom - 1) * H) / 2);
+
+      const pad = 12;
+      const box = { x: FOCUS.x - pad, y: FOCUS.y - pad, width: FOCUS.w + pad * 2, height: FOCUS.h + pad * 2 };
+      gsap.set("#hole", { attr: box });
+      gsap.set("#ring", { attr: { ...box, pathLength: 1, "stroke-dasharray": 1, "stroke-dashoffset": 1 } });
+
+      // Frame arrives: a gentle scale and a clip-path reveal, no bounce.
+      tl.fromTo("#frame", { scale: 0.96, clipPath: "inset(4% 4% 4% 4% round 18px)" },
+        { scale: 1, clipPath: "inset(0% 0% 0% 0% round 18px)", duration: 0.9, ease: "power3.out" }, 0.1);
+      tl.fromTo("#caption .in", { yPercent: 110 }, { yPercent: 0, duration: 0.55, ease: "power4.out" }, 0.6);
+
+      // Highlight: outline draws, the rest of the screen dims softly.
+      tl.fromTo("#ring", { attr: { "stroke-dashoffset": 1 } }, { attr: { "stroke-dashoffset": 0 }, duration: 0.7, ease: "power2.inOut" }, PUSH_AT - 0.6);
+      tl.fromTo("#dim", { opacity: 0 }, { opacity: 0.55, duration: 0.6, ease: "power2.out" }, PUSH_AT - 0.4);
+
+      // Camera: push in on the wrapper, hold, pull back out. Smooth ease, never linear.
+      tl.fromTo("#cam", { scale: 1, x: 0, y: 0 }, { scale: zoom, x: panX, y: panY, duration: 1.1, ease: "power2.inOut" }, PUSH_AT);
+      tl.to("#cam", { scale: 1, x: 0, y: 0, duration: 1.0, ease: "power2.inOut" }, PULL_AT);
+      tl.to("#dim", { opacity: 0, duration: 0.5, ease: "power2.in" }, PULL_AT);
+      tl.to("#ring", { opacity: 0, duration: 0.4, ease: "power2.in" }, PULL_AT);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

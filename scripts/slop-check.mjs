@@ -42,7 +42,7 @@ Exit codes: 0 clean (or warnings only), 1 errors found (or warnings with --stric
 
 // ---------------------------------------------------------------- rules metadata
 const RULES = {
-  "dead-black": { severity: "error", fix: "Use a tinted near-black such as #0E0F12 or a near-black in the brand hue." },
+  "dead-black": { severity: "error", fix: "Use a tinted near-black such as #0E0F12 or a near-black in the brand hue. (Black inside <mask>, <clipPath> or mask-image is allowed.)" },
   "saas-gradient": { severity: "error", fix: "Replace the purple/cyan gradient with the brand palette (one hue family, value-based depth)." },
   "rainbow-gradient": { severity: "warning", fix: "Limit gradients to one hue family from the brand palette." },
   "infinite-repeat": { severity: "error", fix: "Use a finite repeat that ends with the scene; never repeat: -1." },
@@ -280,13 +280,21 @@ function scanFile(file) {
   const each = (re, fn) => { re.lastIndex = 0; let m; while ((m = re.exec(masked))) { fn(m); if (m[0] === "") re.lastIndex++; } };
 
   // --- dead black
-  each(/#(?:000000|000)(?![0-9a-f])/gi, (m) => add("dead-black", m.index, `Dead black ${m[0]} — looks flat and crushes after compression.`));
+  // Black inside a mask or clip path is a stencil value (black = hidden), never seen on
+  // screen, so it is exempt: <mask>…</mask>, <clipPath>…</clipPath>, and CSS/JS mask values.
+  const maskRanges = [];
+  each(/<(mask|clipPath)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, (m) => maskRanges.push([m.index, m.index + m[0].length]));
+  each(/(?:-webkit-)?mask(?:-image|-border(?:-source)?)?\s*:[^;{}"'\n]*|(?:Webkit)?[mM]ask(?:Image)?\s*:\s*["'`][^"'`]*["'`]/g,
+    (m) => maskRanges.push([m.index, m.index + m[0].length]));
+  const inMask = (i) => maskRanges.some(([a, b]) => i >= a && i < b);
+  const black = (index, message) => { if (!inMask(index)) add("dead-black", index, message); };
+  each(/#(?:000000|000)(?![0-9a-f])/gi, (m) => black(m.index, `Dead black ${m[0]} — looks flat and crushes after compression.`));
   each(/rgba?\(\s*0\s*[, ]\s*0\s*[, ]\s*0\s*(?:[,/]\s*(1(?:\.0+)?|100%)\s*)?\)/gi, (m) => {
     const hasAlpha = /,\s*[\d.]+%?\s*\)|\/\s*[\d.]+%?\s*\)/.test(m[0]);
-    if (!hasAlpha || m[1]) add("dead-black", m.index, `Dead black ${m[0]}.`);
+    if (!hasAlpha || m[1]) black(m.index, `Dead black ${m[0]}.`);
   });
   each(/(?:^|[;{\s"'])(?:background(?:-color)?|color|fill|--[\w-]+)\s*:\s*black\b/gi, (m) =>
-    add("dead-black", m.index + m[0].search(/black/i), "Dead black keyword `black`."));
+    black(m.index + m[0].search(/black/i), "Dead black keyword `black`."));
 
   // --- gradients
   each(/(?:repeating-)?(?:linear|radial|conic)-gradient\(/gi, (m) => {

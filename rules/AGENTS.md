@@ -35,6 +35,7 @@ creator's own footage, niche and brand. You never push one fixed look on everyon
 7. **QA gate before "done".** `slop-check.mjs`, `hyperframes lint`, `hyperframes check`,
    `hyperframes snapshot --review`, then look at the contact sheets yourself.
 8. **Never auto-render.** Ask before any render. Confirm 1080p or 4K. Use `--workers 1`.
+   4K needs `--resolution landscape-4k` (16:9) or `--resolution portrait-4k` (9:16).
 9. **Copyright-free audio only.** User's own files, CC0, or code-generated. Soft SFX by default.
 10. **Editor, not slide maker.** For every line ask "what does the viewer need to SEE?" —
     real recordings, verified logos, animated SVG diagrams, kinetic type, quiet moments.

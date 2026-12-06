@@ -107,6 +107,11 @@ Follow `On-screen text language` in the brand profile:
 - **Custom** → follow the profile's note.
 If the field is missing, ask once and save the answer to the profile.
 
+**Captions are a separate track.** The on-screen text language covers designed text: titles,
+callouts, labels, lower thirds and diagram text. Optional word-for-word **subtitles/captions**
+follow the **spoken** language (the script's exact words) unless the profile's `Captions
+language` says otherwise (for example "English subtitles for Hinglish narration").
+
 ### Backgrounds stay alive
 Never plan a dead, flat, static background. Pick one subtle depth layer per scene from the
 palette: soft directional light, gentle grain and vignette, a slow camera drift on the
@@ -145,9 +150,14 @@ When generating with Antigravity's built-in image generator (for example Nano Ba
 through `invoke_subagent` with the image-generation subagent, when available) or writing a
 prompt for the user's own tool:
 
-- **2K resolution, 16:9 aspect ratio**, even for 9:16 videos (crop later).
-- **Subject centered** with generous empty margin, so a corner watermark (for example in the
-  bottom-right) can be cropped or covered without touching the subject.
+- **2K resolution, in the video's own shape:**
+  - 16:9 videos → **16:9**.
+  - 9:16 Shorts/Reels → **9:16**, or **3:4** if the tool has no 9:16.
+    Never generate 16:9 for a Short: a vertical slice of a 2K 16:9 image is only about
+    810–860 px wide, which looks soft when stretched to 1080×1920.
+- **Subject centered** (for 9:16, centered or upper-center, clear of the bottom caption and
+  UI zone) with generous empty margin, so a corner watermark (for example bottom-right) can be
+  cropped or covered and the final frame still fills 1080×1920 (or 1920×1080) at full sharpness.
 - Match the brand profile: palette, lighting, texture. No generic purple/cyan gradients,
   no text inside the image (add text in HyperFrames instead), no fake UI.
 - Save into the project's `assets/images/` with a clear name, and log the prompt in

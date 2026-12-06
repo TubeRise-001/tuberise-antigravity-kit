@@ -151,10 +151,38 @@ npx hyperframes transcribe <audio> --json
   - Speech over music: `--model medium.en` (English) or `--model medium --language <code>`
 - Optional better engine (asks to download ~640 MB — ask the user first):
   `npx hyperframes models install parakeet`
+- Narration language comes from the brand profile: `--language <lang-code>` (`hi`, `en`, `ta`, …).
 - Then align with the user's script:
   ```
   node "<kit-root>/scripts/align-script.mjs" --transcript assets/transcript.json --script boards/script.txt --out boards/aligned-words.json
   ```
+
+### Transcription engine (whisper.cpp) — and what to do without it
+whisper.cpp is **not** bundled. HyperFrames looks for it in this order:
+`$HYPERFRAMES_WHISPER_PATH` → `whisper-cli` on `PATH` (plus Homebrew's folders on macOS) →
+its own cached build → `brew install whisper-cpp` (macOS, automatic) → build from source,
+which needs **git + cmake + a C/C++ compiler**. `env-check.mjs` reports this under
+`transcription` (`ready`, `method`, `missing`, `fallbacks`).
+
+| OS | Usual state | Fix |
+|---|---|---|
+| macOS | Homebrew present → installs itself on first use | Without Homebrew: install it, then `brew install whisper-cpp` |
+| Linux | Needs build tools | `sudo apt-get install -y git cmake build-essential` (user runs sudo) |
+| Windows | **Often missing cmake and the C++ build tools** | See below |
+
+Windows options (one command per line; ask before large downloads):
+1. Build tools: `winget install -e --id Git.Git`, `winget install -e --id Kitware.CMake`,
+   `winget install -e --id Microsoft.VisualStudio.2022.BuildTools --override "--passive --add Microsoft.VisualStudio.Workload.VCTools"`.
+   Reopen the terminal; the first transcribe then builds whisper.cpp (a few minutes, once).
+2. Prebuilt binary, no build: `whisper-bin-x64.zip` from
+   https://github.com/ggml-org/whisper.cpp/releases → unzip → set
+   `$env:HYPERFRAMES_WHISPER_PATH = "<full path to whisper-cli.exe>"`
+   (permanent: `[Environment]::SetEnvironmentVariable("HYPERFRAMES_WHISPER_PATH", "<path>", "User")`).
+3. Existing subtitles: `npx hyperframes transcribe subtitles.srt` (or `.vtt`) imports them into
+   `assets/transcript.json`. Timing is per cue, so word timing is approximate; still run
+   `align-script.mjs` for spelling, and check precise cuts by ear.
+4. English-only narration: `npx hyperframes models install parakeet`, then
+   `npx hyperframes transcribe <audio> --json --engine parakeet`. Parakeet does not cover Hindi.
 
 ### Quality gate (in this order)
 ```
@@ -179,8 +207,15 @@ Use this for grades, blur, grain and vignettes on video. Never CSS `filter` on f
 ### Render (only after the user approves)
 Ask first: "1080p or 4K?" Then:
 ```
-npx hyperframes render --quality looks --workers 1 -o renders/out.mp4
+npx hyperframes render --quality looks --workers 1 -o renders/out-1080p.mp4
 ```
+For 4K, the resolution flag is **required** (without it the render stays 1080p):
+```
+npx hyperframes render --resolution landscape-4k --quality looks --workers 1 -o renders/out-4k.mp4
+npx hyperframes render --resolution portrait-4k --quality looks --workers 1 -o renders/out-4k.mp4
+```
+- `landscape-4k` = 3840×2160 (16:9), `portrait-4k` = 2160×3840 (9:16). Keep the composition
+  authored at 1920×1080 / 1080×1920; HyperFrames supersamples it to 4K.
 - `--quality draft` while iterating; `looks` for review; `delivery` for the final master.
 - **Always `--workers 1`** on personal machines (Windows and macOS). Each worker launches its
   own Chrome; several at once can exhaust RAM and fill the disk with frame caches fast.
@@ -207,6 +242,7 @@ npx hyperframes render --quality looks --workers 1 -o renders/out.mp4
 | Render very slow or machine freezes | `--workers 1`, `--quality draft`, close other Chrome windows |
 | Heavy page times out in check/snapshot | Raise `--timeout` |
 | Transcript in English but audio is Hinglish | Re-run with `--model small --language hi` |
+| `whisper-cpp not found` / build failed (Windows) | Build tools, prebuilt `whisper-cli.exe`, `.srt` import or Parakeet — see "Transcription engine" |
 
 ---
 

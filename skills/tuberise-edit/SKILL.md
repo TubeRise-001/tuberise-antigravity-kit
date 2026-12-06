@@ -51,9 +51,12 @@ Choose the model for the narration language:
 - Hindi / Hinglish → `--model small --language hi`
 - Other → `--model small --language <code>`; noisy or music under voice → `medium`
 
+Use the narration language saved in the brand profile (`hi`, `en`, `ta`, `es`, …):
 ```
-npx hyperframes transcribe "assets/<audio>" --json --model small --language hi
+npx hyperframes transcribe "assets/<audio>" --json --model small --language <lang-code>
 ```
+If transcription cannot run (no whisper.cpp and no build tools, common on Windows), see
+"Transcription engine" in `<kit-root>/references/hyperframes-os-guide.md`.
 This writes `assets/transcript.json`. Then align:
 ```
 node "<kit-root>/scripts/align-script.mjs" --transcript assets/transcript.json --script boards/script.txt --out boards/aligned-words.json
@@ -67,6 +70,10 @@ On-screen wording follows the profile's **On-screen text language**:
   word-by-word translation); time them to the matching words in `aligned-words.json`.
 - *Match spoken language* → the script's own words from `aligned-words.json`.
 - In every mode, names, brands, tools and technical terms keep the script's exact spelling.
+- **Captions/subtitles are separate:** if the profile has captions on, they are the script's
+  exact spoken words from `aligned-words.json` (spoken language), unless the profile's
+  `Captions language` says otherwise. Titles, callouts and diagrams follow the on-screen
+  text language.
 
 Clamp the root `data-duration` to the audio's real length (`ffprobe`), not the last word.
 
@@ -93,6 +100,11 @@ Build that picture, not a container for the words:
   information the title does not (a chapter number, a source); never on every scene.
 - If you notice the same box-plus-label pattern repeating, stop and pick a different visual
   mode for the next beat. There is no fixed quota — judge it like an editor.
+
+**Reference scenes (pattern inspiration):** `<kit-root>/examples/` has five small,
+lint-clean scenes — `kinetic-type`, `svg-diagram`, `split-compare`, `screen-focus`,
+`quiet-beat` (see its `README.md`). Study the craft, never copy blindly — always adapt to
+the user's brand and script, and never reuse their sample words or timings.
 
 ### Background depth (deterministic)
 Give every scene one quiet depth layer in the brand palette: a soft light gradient, SVG
@@ -177,9 +189,17 @@ steps 4–6 for it.
 Never start a render on your own. Ask with `ask_question`:
 **Render 1080p** / **Render 4K** / **Not yet**. Mention that 4K takes much longer and more disk.
 
+1080p (the composition's own size, no resolution flag needed):
 ```
 npx hyperframes render --quality looks --workers 1 -o renders/<name>-1080p.mp4
 ```
+4K — always add the resolution preset that matches the format, or HyperFrames renders 1080p:
+```
+npx hyperframes render --resolution landscape-4k --quality looks --workers 1 -o renders/<name>-4k.mp4
+npx hyperframes render --resolution portrait-4k --quality looks --workers 1 -o renders/<name>-4k.mp4
+```
+`landscape-4k` = 3840×2160 for 16:9, `portrait-4k` = 2160×3840 for 9:16. Keep the composition
+at 1920×1080 / 1080×1920; HyperFrames supersamples it, so text and SVG stay sharp.
 - Always `--workers 1` on personal computers (each worker starts its own Chrome; several at
   once can exhaust RAM and disk).
 - `--quality draft` for quick checks; `delivery` for the final master if the user wants it.

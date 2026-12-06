@@ -29,7 +29,7 @@ readability, contrast or "looks like a webpage".
 | Captions (long-form) | 44 px | 48–56 px |
 | Captions (Shorts) | 56 px | 60–80 px |
 
-At 4K, multiply by 2. Test on the phone sheet from `snapshot --review` (360 px wide).
+Author at 1080p even for 4K delivery (`--resolution landscape-4k` supersamples, so sizes scale for you). Only a composition authored natively at 3840×2160 needs ×2. Test on the phone sheet from `snapshot --review` (360 px wide).
 
 ### Reading time
 `hold (seconds) = Math.max(1.5, charCount / 13)` — count characters including spaces.

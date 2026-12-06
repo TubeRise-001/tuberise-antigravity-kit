@@ -100,7 +100,8 @@ the default.
   at the same time. Show 1–4 key words or nothing.
 - **Text on screen ≠ full transcript.** Show keywords, numbers, names, and the one-line
   takeaway. Captions (if the creator wants them) are separate and short (max ~6 words/line,
-  2 lines).
+  2 lines). Designed text (titles, callouts, diagrams) follows the profile's on-screen text
+  language; word-for-word captions follow the spoken language unless the profile says otherwise.
 - **Reveal in reading order.** Left to right, top to bottom (or the creator's language order).
 - **Hold long enough to read.** Use `hold = Math.max(1.5, charCount / 13)` seconds
   (≈13 characters per second for an average viewer on a phone).

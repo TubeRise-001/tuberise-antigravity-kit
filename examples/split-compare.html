@@ -1,0 +1,128 @@
+<!doctype html>
+<!--
+  Tube Rise example — split compare (two real objects side by side, subtle depth)
+  Pattern inspiration only: study the craft, never copy blindly. Always adapt the palette,
+  fonts, words and timing to the creator's brand profile and script.
+  Assets: replace assets/left.jpg and assets/right.jpg with the creator's REAL images
+  (screenshots, product shots, frames from their footage). Never generate fake UI.
+  Craft notes:
+  - The comparison is the picture itself; labels are one or two words, sentence case.
+  - The halves enter from their own side with clip-path wipes, then a divider draws
+    between them, so the eye reads left, then right, then the difference.
+  - Depth: each image drifts slowly in opposite directions; soft light, grain, vignette.
+  - Swap the timing so each side lands on the word that names it in the narration.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* Example values: replace with the brand profile (base / support / accent / text). */
+      :root {
+        --bg: #121316;
+        --surface: #1c1e23;
+        --accent: #e2a04a;
+        --text: #f1eee7;
+        --font-display: "Inter", "Helvetica Neue", Arial, sans-serif;
+        --radius: 14px;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; font-family: var(--font-display); color: var(--text); }
+
+      .glow { position: absolute; width: 1100px; height: 1100px; border-radius: 50%; margin: -550px 0 0 -550px; }
+      #light { left: 25%; top: 40%; background: radial-gradient(circle, color-mix(in srgb, var(--surface) 95%, transparent) 0%, transparent 60%); }
+      #warm { left: 78%; top: 60%; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 9%, transparent) 0%, transparent 55%); }
+      #vignette {
+        position: absolute; inset: 0; pointer-events: none;
+        background: radial-gradient(ellipse at 50% 50%, transparent 58%, color-mix(in srgb, var(--bg) 85%, transparent) 100%);
+      }
+      #grain { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.06; mix-blend-mode: overlay; pointer-events: none; }
+
+      .side { position: absolute; top: 150px; width: 780px; height: 780px; display: flex; flex-direction: column; }
+      #left { left: 140px; }
+      #right { right: 140px; }
+      .frame {
+        position: relative; flex: none; height: 560px; overflow: hidden; border-radius: var(--radius);
+        background: var(--surface);
+        box-shadow: 0 30px 80px -30px color-mix(in srgb, var(--bg) 90%, transparent);
+      }
+      .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .tag { margin-top: 36px; font-size: 52px; font-weight: 700; line-height: 1.15; letter-spacing: -0.015em; overflow: hidden; }
+      .tag .in { display: inline-block; }
+      #right .tag { color: var(--accent); }
+      .note { margin-top: 8px; font-size: 40px; font-weight: 500; color: color-mix(in srgb, var(--text) 70%, var(--bg)); }
+
+      #divider {
+        position: absolute; left: 959px; top: 150px; width: 2px; height: 560px;
+        background: color-mix(in srgb, var(--text) 35%, var(--bg)); transform-origin: 50% 0%;
+      }
+      #vs {
+        position: absolute; left: 960px; top: 430px; width: 96px; height: 96px; margin: -48px 0 0 -48px;
+        border-radius: 50%; background: var(--bg); border: 2px solid color-mix(in srgb, var(--text) 35%, var(--bg));
+        display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="7" data-width="1920" data-height="1080">
+      <div id="light" class="glow" data-layout-ignore></div>
+      <div id="warm" class="glow" data-layout-ignore></div>
+      <!-- Depth layers sit BELOW the content and carry data-layout-ignore (texture, not reading).
+           Film grain uses a fixed seed, so every render is identical. -->
+      <div id="vignette" data-layout-ignore></div>
+      <svg id="grain" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-layout-ignore>
+        <filter id="grain-f">
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="23" stitchTiles="stitch" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#grain-f)" />
+      </svg>
+
+      <div class="side" id="left">
+        <div class="frame"><img id="img-left" src="assets/left.jpg" alt="" /></div>
+        <div class="tag"><span class="in">Before</span></div>
+        <div class="note">Busy, hard to follow</div>
+      </div>
+
+      <div class="side" id="right">
+        <div class="frame"><img id="img-right" src="assets/right.jpg" alt="" /></div>
+        <div class="tag"><span class="in">After</span></div>
+        <div class="note">One clear idea per frame</div>
+      </div>
+
+      <div id="divider"></div>
+      <div id="vs">vs</div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      // Beat times: in a real edit, take these from boards/aligned-words.json.
+      const LEFT_AT = 0.4, RIGHT_AT = 1.6, DIFF_AT = 2.8;
+
+      // Depth: images drift in opposite directions for the whole scene.
+      tl.fromTo("#img-left", { scale: 1.08, xPercent: 2 }, { scale: 1.02, xPercent: -2, duration: 7, ease: "sine.inOut" }, 0);
+      tl.fromTo("#img-right", { scale: 1.08, xPercent: -2 }, { scale: 1.02, xPercent: 2, duration: 7, ease: "sine.inOut" }, 0);
+
+      // Left side wipes in from the left edge; its label rises from its own mask.
+      tl.fromTo("#left .frame", { clipPath: "inset(0 100% 0 0 round 14px)" }, { clipPath: "inset(0 0% 0 0 round 14px)", duration: 0.8, ease: "power3.out" }, LEFT_AT);
+      tl.fromTo("#left .tag .in", { yPercent: 110 }, { yPercent: 0, duration: 0.55, ease: "power4.out" }, LEFT_AT + 0.35);
+      tl.fromTo("#left .note", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.7, ease: "power2.out" }, LEFT_AT + 0.5);
+
+      // Right side mirrors it from the right edge.
+      tl.fromTo("#right .frame", { clipPath: "inset(0 0 0 100% round 14px)" }, { clipPath: "inset(0 0 0 0% round 14px)", duration: 0.8, ease: "power3.out" }, RIGHT_AT);
+      tl.fromTo("#right .tag .in", { yPercent: 110 }, { yPercent: 0, duration: 0.55, ease: "power4.out" }, RIGHT_AT + 0.35);
+      tl.fromTo("#right .note", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.7, ease: "power2.out" }, RIGHT_AT + 0.5);
+
+      // The difference: divider draws top to bottom, the badge settles on it.
+      tl.fromTo("#divider", { scaleY: 0 }, { scaleY: 1, duration: 0.6, ease: "power3.inOut" }, DIFF_AT);
+      tl.fromTo("#vs", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: "power3.out" }, DIFF_AT + 0.35);
+
+      // Focus shift: the "before" side steps back so the "after" side wins the frame.
+      tl.to("#left", { opacity: 0.55, scale: 0.97, duration: 0.8, ease: "power2.inOut" }, DIFF_AT + 1.2);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

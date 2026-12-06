@@ -1,0 +1,111 @@
+<!doctype html>
+<!--
+  Tube Rise example — kinetic type (full-bleed, no card, mask reveal)
+  Pattern inspiration only: study the craft, never copy blindly. Always adapt the palette,
+  fonts, words and timing to the creator's brand profile and script.
+  Craft notes:
+  - No box, no eyebrow label: the words ARE the scene. Size carries the hierarchy.
+  - Each line rises from behind its own edge (overflow mask), not a generic fade-up.
+  - One accent move only (the underline), so the eye knows where to land.
+  - Depth stays alive with a slow light drift, film grain and a soft vignette.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* Example values: replace with the brand profile (base / support / accent / text). */
+      :root {
+        --bg: #121316;
+        --surface: #1c1e23;
+        --accent: #e2a04a;
+        --text: #f1eee7;
+        --font-display: "Inter", "Helvetica Neue", Arial, sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; font-family: var(--font-display); color: var(--text); }
+
+      /* Depth layers */
+      #light {
+        position: absolute; left: 50%; top: 40%; width: 1600px; height: 1600px;
+        margin: -800px 0 0 -800px; border-radius: 50%;
+        background: radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 62%);
+      }
+      #floor {
+        position: absolute; inset: 0;
+        background: linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--surface) 70%, transparent) 100%);
+      }
+      #vignette {
+        position: absolute; inset: 0; pointer-events: none;
+        background: radial-gradient(ellipse at 50% 45%, transparent 52%, color-mix(in srgb, var(--bg) 88%, transparent) 100%);
+      }
+      #grain { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.07; mix-blend-mode: overlay; pointer-events: none; }
+
+      /* Type */
+      #stage { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 180px; }
+      .line { display: block; overflow: hidden; padding-bottom: 0.08em; }
+      .in { display: inline-block; will-change: transform; }
+      #l1 { font-size: 72px; font-weight: 500; letter-spacing: -0.01em; color: color-mix(in srgb, var(--text) 62%, var(--bg)); }
+      #l2 { font-size: 210px; font-weight: 800; letter-spacing: -0.045em; line-height: 0.95; margin-top: 18px; }
+      .w { display: inline-block; overflow: hidden; vertical-align: bottom; margin-right: 0.18em; }
+      .key { position: relative; }
+      #underline {
+        position: absolute; left: 0; right: 0; bottom: 0.02em; height: 14px;
+        background: var(--accent); transform-origin: 0 50%; border-radius: 7px;
+      }
+      #sub { margin-top: 56px; font-size: 48px; font-weight: 500; line-height: 1.3; max-width: 1200px; color: color-mix(in srgb, var(--text) 78%, var(--bg)); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="7" data-width="1920" data-height="1080">
+      <div id="light" data-layout-ignore></div>
+      <div id="floor" data-layout-ignore></div>
+      <!-- Depth layers sit BELOW the content and carry data-layout-ignore (texture, not reading).
+           Film grain uses a fixed seed, so every render is identical. -->
+      <div id="vignette" data-layout-ignore></div>
+      <svg id="grain" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-layout-ignore>
+        <filter id="grain-f">
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" stitchTiles="stitch" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#grain-f)" />
+      </svg>
+
+      <div id="stage">
+        <span class="line" id="l1"><span class="in">Don't just say it.</span></span>
+        <span class="line" id="l2">
+          <span class="w key"><span class="in">Show<span id="underline"></span></span></span><span class="w"><span class="in">it.</span></span>
+        </span>
+        <p id="sub">Every line asks one question: what does the viewer need to see?</p>
+      </div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      // Depth: light drifts and the stage breathes in very slowly (felt, not noticed).
+      tl.fromTo("#light", { xPercent: -8, yPercent: 4 }, { xPercent: 6, yPercent: -3, duration: 7, ease: "sine.inOut" }, 0);
+      tl.fromTo("#stage", { scale: 1 }, { scale: 1.03, duration: 7, ease: "sine.inOut" }, 0);
+
+      // Line 1: rises from behind its own edge (mask reveal).
+      tl.fromTo("#l1 .in", { yPercent: 110 }, { yPercent: 0, duration: 0.7, ease: "power4.out" }, 0.3);
+
+      // Line 2: word by word, heavier and faster — the hit of the scene.
+      tl.fromTo("#l2 .w > .in", { yPercent: 108 }, { yPercent: 0, duration: 0.55, ease: "power4.out", stagger: 0.12 }, 1.0);
+
+      // One accent move: the underline draws under the key word.
+      tl.fromTo("#underline", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power3.inOut" }, 1.55);
+
+      // Supporting line: quieter clip-path wipe, reading direction.
+      tl.fromTo("#sub", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.9, ease: "power2.out" }, 2.3);
+
+      // Exit: everything leaves through the same masks, top line first.
+      tl.to("#sub", { clipPath: "inset(0 0% 0 100%)", duration: 0.45, ease: "power2.in" }, 6.0);
+      tl.to("#l1 .in, #l2 .w > .in", { yPercent: -110, duration: 0.45, ease: "power3.in", stagger: 0.05 }, 6.1);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
